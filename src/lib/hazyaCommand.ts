@@ -113,7 +113,7 @@ export function resolveCommand(rawInput: string): CommandResolution {
   const matches = (pattern: RegExp) => pattern.test(value)
   let intent: Intent = 'general'
   if (matches(/contrato|clausula|documento|juridic|legal/)) intent = 'contracts'
-  else if (matches(/negoci|contraoferta|oferta|cerrar operacion|cierre/)) intent = 'negotiation'
+  else if (matches(/negociacion|negociar|negociando|contraoferta|oferta|cerrar operacion|cierre/)) intent = 'negotiation'
   else if (matches(/valuar|avaluo|comparables|valor comercial|precio de|analizar el precio|opinion de valor/)) intent = 'pricing'
   else if (matches(/captar|captacion|exclusiva|propietario|vendedor|conseguir propiedades/)) intent = 'capture'
   else if (matches(/comprador|cliente busca|busca departamento|buscar casa|necesita inmueble|inversionista/)) intent = 'buyer'
