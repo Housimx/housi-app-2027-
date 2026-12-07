@@ -117,7 +117,7 @@ export function resolveCommand(rawInput: string): CommandResolution {
   else if (matches(/valuar|avaluo|comparables|valor comercial|precio de|analizar el precio|opinion de valor/)) intent = 'pricing'
   else if (matches(/captar|captacion|exclusiva|propietario|vendedor|conseguir propiedades/)) intent = 'capture'
   else if (matches(/comprador|cliente busca|busca departamento|buscar casa|necesita inmueble|inversionista/)) intent = 'buyer'
-  else if (matches(/seguimiento|reactivar|sin responder|no responde|mensaje|contactar cliente|lead/)) intent = 'followup'
+  else if (matches(/seguimiento|reactivar|sin responder|no responde|dejo de responder|mensaje|contactar cliente|lead/)) intent = 'followup'
   else if (matches(/campana|marketing|anuncio|copy|publicacion|redes|reel|contenido/)) intent = 'marketing'
   else if (matches(/propiedad|inmueble|ficha|departamento|casa nueva/)) intent = 'property'
   else if (matches(/hoy|pendientes|agenda|visita manana|tareas|prioridades/)) intent = 'today'
