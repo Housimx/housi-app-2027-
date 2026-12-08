@@ -3,7 +3,7 @@ export type CommandRoute =
   | 'ai' | 'marketing' | 'documents' | 'reports' | 'academy'
   | 'community' | 'settings'
 
-export type CapabilityStatus = 'BETA' | 'COMING SOON'
+export type CapabilityStatus = 'AVAILABLE' | 'BETA' | 'CONNECTABLE' | 'DEMO' | 'COMING SOON'
 export type Intent =
   | 'property' | 'capture' | 'buyer' | 'pricing' | 'followup'
   | 'negotiation' | 'marketing' | 'contracts' | 'today' | 'general'
