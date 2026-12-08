@@ -5,7 +5,7 @@ function Quality({complete,total,label}:{complete:number,total:number,label:stri
     <div className="quality-track" role="progressbar" aria-label={label} aria-valuenow={complete} aria-valuemin={0} aria-valuemax={total}><i style={{width:(100*complete/total)+'%'}}/></div>
   </div>
 }
-export function Property360({property}:{property:PropertyBrief}) {
+export function Property360({property,onAnalyze}:{property:PropertyBrief;onAnalyze?:(property:PropertyBrief)=>void}) {
   const s=propertyDataSignal(property)
   return <details className="record-360"><summary>Ver Property 360 <span>↗</span></summary>
     <div className="record-body"><span className="feature-status">BETA · EXPEDIENTE BÁSICO</span>
@@ -15,6 +15,7 @@ export function Property360({property}:{property:PropertyBrief}) {
         <div><dt>Precio declarado</dt><dd>{property.price_mxn.toLocaleString('es-MX',{style:'currency',currency:'MXN'})}</dd></div>
       </dl><strong>Siguiente acción</strong><p>{s.nextAction}</p>
       <small>Fotos, documentos, owner, visitas, comparables, campañas y Property Health comercial: COMING SOON. No se infieren datos inexistentes.</small>
+      {onAnalyze&&<button className="pi-mini-action" type="button" onClick={()=>onAnalyze(property)}>Abrir Property Intelligence →</button>}
     </div>
   </details>
 }
