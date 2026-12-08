@@ -50,6 +50,12 @@ try{
  assert.equal(await page.locator('.pi-agent.done').count(),7)
  assert.equal(await page.locator('.pi-print .pi-sheet').count(),6)
  await page.locator('.pi-results').screenshot({path:'screenshots/hazya-property-intelligence-demo.png'})
+ await page.setViewportSize({width:390,height:844})
+ await page.locator('.pi-results').scrollIntoViewIfNeeded()
+ await page.screenshot({path:'screenshots/hazya-property-intelligence-mobile.png',fullPage:false})
+ const piWidth=await page.evaluate(()=>({scroll:document.documentElement.scrollWidth,viewport:window.innerWidth}))
+ assert.ok(piWidth.scroll<=piWidth.viewport+1,'Property Intelligence mobile horizontal overflow: '+JSON.stringify(piWidth))
+ await page.setViewportSize({width:1366,height:860})
 
  assert.match(await page.locator('.intake-results').innerText(),/3,200,000/)
  // Explore Club HOUSI via the actual sidebar, not a direct hidden URL
