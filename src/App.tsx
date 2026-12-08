@@ -4,6 +4,8 @@ import { configured, supabase } from './lib/supabase'
 import './shell.css'
 import HazyaCommand from './components/HazyaCommand'
 import SmartIntake from './components/SmartIntake'
+import PropertyIntelligenceDemo from './components/PropertyIntelligenceDemo'
+import type { SmartPropertyDraft } from './lib/smartIntake'
 import DailyFocus from './components/DailyFocus'
 import { Client360, Property360 } from './components/Record360'
 import './intelligence.css'
@@ -55,6 +57,7 @@ export default function App() {
   const [fullName,setFullName] = useState('')
   const [phone,setPhone] = useState('')
   const [contactEmail,setContactEmail] = useState('')
+  const [analysisDraft,setAnalysisDraft] = useState<SmartPropertyDraft|null>(null)
   useEffect(() => {
     if (!supabase) {setLoading(false);return}
     supabase.auth.getSession().then(({data,error})=>{setSession(data.session);setLoading(false);if(error)setMessage(error.message)})
@@ -87,6 +90,16 @@ export default function App() {
     const {error}=await supabase.from('contacts').insert({owner_id:session.user.id,full_name:fullName.trim(),phone:phone.trim()||null,email:contactEmail.trim()||null})
     if(error){setMessage(error.message);return}
     setFullName('');setPhone('');setContactEmail('');setMessage('Contacto guardado');await refresh()
+  }
+  function startIntelligence(draft:SmartPropertyDraft){
+    setAnalysisDraft({...draft})
+    requestAnimationFrame(()=>document.getElementById('property-intelligence')?.scrollIntoView({behavior:'smooth',block:'start'}))
+  }
+  function analyzeSaved(property:Property){
+    startIntelligence({
+      sourceText:property.title,title:property.title,city:property.city,priceMxn:property.price_mxn,
+      propertyType:null,bedrooms:null,bathrooms:null,areaSqm:null,notes:[],missing:[]
+    })
   }
   const active=modules.find(m=>m.id===section)!
   const navigate=(id:ModuleId)=>{setSection(id);setExpanded(areas.find(a=>a.ids.includes(id))?.label||'');setSidebar(false);setMessage('')}
@@ -123,7 +136,10 @@ export default function App() {
           </details>
         </>:
         section==='properties'?<>
-          <SmartIntake isConnected={operational} onApplyDraft={draft=>{setTitle(draft.title);setCity(draft.city);setPrice(draft.priceMxn===null?'':String(draft.priceMxn));setMessage('Borrador trasladado al formulario. Confirma o corrige los datos antes de guardar.')}}/>
+          <SmartIntake isConnected={operational}
+            onApplyDraft={draft=>{setTitle(draft.title);setCity(draft.city);setPrice(draft.priceMxn===null?'':String(draft.priceMxn));setMessage('Borrador trasladado al formulario. Confirma o corrige los datos antes de guardar.')}}
+            onAnalyzeDraft={startIntelligence}/>
+          <PropertyIntelligenceDemo draft={analysisDraft}/>
           {operational?<div className="content-columns">
             <form className="form-card" onSubmit={addProperty}>
               <h2>Confirmar alta de propiedad</h2>
@@ -136,7 +152,7 @@ export default function App() {
             <div className="data-card"><h2>Mi inventario <span>{properties.length}</span></h2>
               {properties.length?properties.map(p=><div className="data-row" key={p.id}>
                 <strong>{p.title}</strong><span>{p.city} · {p.price_mxn.toLocaleString('es-MX',{style:'currency',currency:'MXN'})}</span>
-                <Property360 property={p}/>
+                <Property360 property={p} onAnalyze={analyzeSaved}/>
               </div>):<p>No hay propiedades registradas.</p>}
             </div>
           </div>:<div className="notice">Smart Intake funciona en modo demostrativo. Para guardar una propiedad, inicia sesión en un entorno con base de datos autorizada.</div>}
