@@ -6,6 +6,8 @@ export interface WorkCategory {id:WorkspaceId;title:string;subtitle:string;focus
 const f=(id:string,title:string,description:string,status:WorkStatus,action:string,steps:string[]):WorkFeature=>({id,title,description,status,action,steps})
 export const WORKSPACES:WorkCategory[]=[
 {id:'pipeline',title:'Pipeline y operaciones',subtitle:'De cada oportunidad al cierre y la relación a largo plazo.',focus:'Una operación conectada, no una lista interminable de contactos.',features:[
+ f('unified-inbox','HAZYA Unified Inbox','Entradas de WhatsApp, formularios, email y portales cuando estén conectados.','DEMO','Explorar Inbox',['Recibir una conversación autorizada','Reconocer cliente','Crear oportunidad y siguiente acción']),
+ f('conversation-memory','Conversation Memory','Historial comercial recuperable únicamente con consentimiento.','COMING SOON','Explorar memoria',['Guardar interacción autorizada','Relacionar cliente','Mostrar contexto al regresar']),
  f('pipeline-board','Pipeline 360','Etapas NEW a POST-SALE con responsable y siguiente acción.','DEMO','Revisar oportunidad',['Lead recibido','Calificar necesidad','Agendar visita','Preparar oferta']),
  f('deal-desk','Deal Desk','Oferta, contraoferta, documentos y cronología del acuerdo.','DEMO','Preparar negociación',['Reunir precio y condiciones','Evaluar escenarios','Solicitar autorización humana']),
  f('deal-council','Deal Council','Perspectivas de analista, ventas, negociación y finanzas.','DEMO','Consultar especialistas',['Market Analyst','Negotiation Specialist','Financial Analyst','Síntesis de decisión']),
@@ -23,6 +25,7 @@ export const WORKSPACES:WorkCategory[]=[
 ]},
 {id:'matching',title:'Matching y colaboración',subtitle:'Cruza necesidades, propiedades y red HOUSI.',focus:'El matching debe explicar por qué recomienda algo.',features:[
  f('matching-core','Buyer–Property Matching','Coincidencias explicables por presupuesto, zona y características.','DEMO','Simular coincidencia',['Comparar requisitos','Explicar compatibilidad','Proponer shortlist']),
+ f('intake-forms','Intake Forms','Seller, Buyer, Rental, Investor, Open House y Referral Intake.','DEMO','Ver formularios',['Elegir tipo de formulario','Capturar información autorizada','Crear contacto y siguiente acción']),
  f('buyer-intake','Buyer Intake','Calificación y diagnóstico de compradores.','DEMO','Preparar perfil',['Confirmar presupuesto','Validar zona y plazo','Sugerir discovery call']),
  f('seller-intelligence','Seller Intelligence','Motivo de venta, urgencia, documentación y apertura a exclusiva.','DEMO','Preparar Seller Brief',['Entender motivo','Identificar objeciones','Plan de acercamiento']),
  f('alliance-match','HAZYA × HOUSI Alliance','Colaboración sujeta a autorización y acuerdos claros.','DEMO','Simular alianza',['Seleccionar colega','Revisar condiciones','Solicitar aprobación'])
