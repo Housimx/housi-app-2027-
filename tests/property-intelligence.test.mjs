@@ -80,3 +80,17 @@ test('Intelligence reuses Smart Intake and saved Property 360',()=>{
  assert.match(app,/onAnalyze=\{analyzeSaved\}/)
  assert.match(intake,/onAnalyzeDraft\?\:/)
 })
+
+test('Property capture request routes to central Property Intelligence; no extra menu',async()=>{
+ const cmdSource=read('src/lib/hazyaCommand.ts')
+ const compiled=ts.transpileModule(cmdSource,{fileName:'hazyaCommand.ts',compilerOptions:{module:ts.ModuleKind.ESNext,target:ts.ScriptTarget.ES2022}}).outputText
+ const {resolveCommand}=await import('data:text/javascript;base64,'+Buffer.from(compiled).toString('base64'))
+ const result=resolveCommand('Tengo esta propiedad y quiero captarla')
+ assert.equal(result.route,'properties')
+ assert.equal(result.actionLabel,'Abrir Property Intelligence')
+ const catalog=read('src/lib/workspaceCatalog.ts')
+ assert.equal((catalog.match(/f\('property-pack'/g)||[]).length,1)
+ assert.match(catalog,/Property Intelligence \/ CMA/)
+ const explorer=read('src/components/WorkspaceExplorer.tsx')
+ assert.match(explorer,/onNavigate\('properties'\)/)
+})
