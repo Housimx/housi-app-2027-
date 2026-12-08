@@ -29,8 +29,8 @@ const services=[{id:'s1',name:'Pólizas jurídicas',description:'Directorio y co
 {id:'s3',name:'Créditos hipotecarios',description:'Enlace con asesor financiero',group:'Servicios'},
 {id:'s4',name:'Inventario colaborativo',description:'Productos y oportunidades entre socios',group:'Propiedades'}]
 const safe=(s:string)=>s.trim().slice(0,700)
-export default function ClubHOUSI(){
- const [tab,setTab]=useState<ClubTab>('resumen')
+export default function ClubHOUSI({initialTab='resumen'}:{initialTab?:ClubTab}){
+ const [tab,setTab]=useState<ClubTab>(initialTab)
  const [feed,setFeed]=useState(seeds)
  const [filter,setFilter]=useState('Todos')
  const [post,setPost]=useState('')
