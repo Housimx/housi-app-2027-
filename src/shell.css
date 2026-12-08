@@ -39,3 +39,8 @@
 .top-actions{flex-shrink:0;min-width:0}
 .global-tools button:focus-visible,.nav-item:focus-visible,.nav-area:focus-visible,.mobile-bottom-nav button:focus-visible{outline:3px solid #00c0d1;outline-offset:2px}
 @media(max-width:760px){.env-pill{display:none}.app-topbar{gap:5px;padding:0 12px}.crumb{font-size:11px}.top-actions{gap:5px}.mobile-menu{flex-shrink:0}.mobile-bottom-nav{background:#07111f}}
+
+/* Fix legacy global nav{display:flex}: sidebar groups must stack vertically. */
+.app-sidebar>nav{display:block;min-width:0;width:100%;margin:0;padding:10px 11px;flex:1}
+.app-sidebar .nav-group{display:block;width:100%;min-width:0}
+.app-sidebar .nav-group>button{width:100%}
