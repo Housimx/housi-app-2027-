@@ -19,6 +19,8 @@ export interface CommandResolution {
   capability: CapabilityStatus
   approvalRequired: boolean
   specialists: string[]
+  decision?: 'WAIT' | 'REQUEST INFORMATION' | 'QUALIFY' | 'REVIEW'
+  decisionReason?: string
 }
 
 const normalize = (value: string) =>
@@ -114,18 +116,25 @@ export function resolveCommand(rawInput: string): CommandResolution {
   let intent: Intent = 'general'
   if (matches(/contrato|clausula|documento|juridic|legal/)) intent = 'contracts'
   else if (matches(/negociacion|negociar|negociando|contraoferta|oferta|cerrar operacion|cierre/)) intent = 'negotiation'
-  else if (matches(/valuar|avaluo|comparables|valor comercial|precio de|analizar el precio|opinion de valor/)) intent = 'pricing'
+  else if (matches(/valuar|avaluo|comparables|valor comercial|precio de|analizar el precio|opinion de valor|no se vende|sin visitas|no recibe visitas/)) intent = 'pricing'
   else if (matches(/captar|captacion|exclusiva|propietario|vendedor|conseguir propiedades/)) intent = 'capture'
   else if (matches(/comprador|cliente busca|busca departamento|buscar casa|necesita inmueble|inversionista/)) intent = 'buyer'
   else if (matches(/seguimiento|reactivar|sin responder|no responde|dejo de responder|mensaje|contactar cliente|lead/)) intent = 'followup'
-  else if (matches(/campana|marketing|anuncio|copy|publicacion|redes|reel|contenido/)) intent = 'marketing'
+  else if (matches(/campana|marketing|anuncio|copy|publicacion|redes|reel|contenido|meta ads|publicidad|lanzar (?:esta |una )?propiedad/)) intent = 'marketing'
   else if (matches(/propiedad|inmueble|ficha|departamento|casa nueva/)) intent = 'property'
-  else if (matches(/hoy|pendientes|agenda|visita manana|tareas|prioridades/)) intent = 'today'
+  else if (matches(/hoy|pendientes|agenda|visita manana|tareas|prioridades|esta semana|que necesita mi atencion/)) intent = 'today'
   const base = actions[intent]
-  const approvalRequired = matches(/enviar|publicar|aceptar|firmar|eliminar|pagar|modificar precio|cambiar precio|masiv/)
+  const paidCampaign = intent === 'marketing' && matches(/meta ads|presupuesto|publicidad pagada|meter\s*\$?|invertir|pagar|gastar/)
+  const approvalRequired = matches(/enviar|publicar|aceptar|firmar|eliminar|pagar|modificar precio|cambiar precio|masiv|lanzar campana|lanzar una campana/) || paidCampaign
   return {
     ...base, intent, approvalRequired,
-    nextBestAction: approvalRequired
+    decision: paidCampaign ? 'WAIT' : intent === 'buyer' ? 'QUALIFY' : intent === 'pricing' ? 'REQUEST INFORMATION' : 'REVIEW',
+    decisionReason: paidCampaign
+      ? 'Sin datos verificados de precio, fotografías, documentación y conversión no conviene autorizar gasto publicitario.'
+      : 'Recomendación preliminar. Aún no se consultan datos históricos ni fuentes externas.',
+    nextBestAction: paidCampaign
+      ? 'Antes de invertir: contrastar precio con comparables, revisar ficha, fotografías, permisos y objetivo de conversión.'
+      : approvalRequired
       ? 'Preparar un borrador y solicitar aprobación humana antes de cualquier acción externa.'
       : base.nextBestAction
   }
