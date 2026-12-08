@@ -19,8 +19,8 @@ test('All eight planned HAZYA operational workspaces are mapped once',()=>{
  assert.equal(new Set(WORKSPACES.map(x=>x.id)).size,WORKSPACES.length)
  assert.ok(WORKSPACES.every(x=>findWorkspace(x.id)===x))
 })
-test('All fifty distinct HAZYA capability pages have a meaningful action and workflow',()=>{
- assert.equal(CAPABILITY_IDS.length,50)
+test('All fifty-three distinct HAZYA capability pages have a meaningful action and workflow',()=>{
+ assert.equal(CAPABILITY_IDS.length,53)
  assert.equal(new Set(CAPABILITY_IDS).size,CAPABILITY_IDS.length)
  for(const x of WORKSPACES)for(const feature of x.features){
   assert.ok(feature.title.length>5)
