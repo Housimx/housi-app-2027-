@@ -56,7 +56,7 @@ export default function PropertyIntelligenceDemo({draft}:Props){
    <button className="pi-open" type="button" aria-expanded={open} onClick={()=>setOpen(!open)}>{open?'Cerrar análisis':'Iniciar análisis →'}</button>
   </div>
   {open&&<div className="pi-body">
-   <div className="pi-sample-row"><span>**Simulación explícita:** no consulta portales, precios reales ni modelos de IA.</span><div><button type="button" className="pi-ghost" onClick={clear}>Nuevo análisis</button><button type="button" className="pi-secondary" onClick={loadSample}>Cargar caso ficticio completo</button></div></div>
+   <div className="pi-sample-row"><span><strong>Simulación explícita:</strong> no consulta portales, precios reales ni modelos de IA.</span><div><button type="button" className="pi-ghost" onClick={clear}>Nuevo análisis</button><button type="button" className="pi-secondary" onClick={loadSample}>Cargar caso ficticio completo</button></div></div>
    <div className="pi-input-grid">
     <label>Nombre de propiedad<input value={input.title} maxLength={160} onChange={e=>patch('title',e.target.value)} placeholder="Departamento en..." /></label>
     <label>Ciudad<input value={input.city} maxLength={120} onChange={e=>patch('city',e.target.value)} placeholder="Tulum" /></label>
