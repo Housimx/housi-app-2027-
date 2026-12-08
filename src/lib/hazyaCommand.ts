@@ -124,10 +124,13 @@ export function resolveCommand(rawInput: string): CommandResolution {
   else if (matches(/propiedad|inmueble|ficha|departamento|casa nueva/)) intent = 'property'
   else if (matches(/hoy|pendientes|agenda|visita manana|tareas|prioridades|esta semana|que necesita mi atencion/)) intent = 'today'
   const base = actions[intent]
+  const propertyCapture = intent === 'capture' && matches(/esta propiedad|esta casa|este departamento|la propiedad|mi propiedad/)
   const paidCampaign = intent === 'marketing' && matches(/meta ads|presupuesto|publicidad pagada|meter\s*\$?|invertir|pagar|gastar/)
   const approvalRequired = matches(/enviar|publicar|aceptar|firmar|eliminar|pagar|modificar precio|cambiar precio|masiv|lanzar campana|lanzar una campana/) || paidCampaign
   return {
     ...base, intent, approvalRequired,
+    route: propertyCapture ? 'properties' : base.route,
+    actionLabel: propertyCapture ? 'Abrir Property Intelligence' : base.actionLabel,
     decision: paidCampaign ? 'WAIT' : intent === 'buyer' ? 'QUALIFY' : intent === 'pricing' ? 'REQUEST INFORMATION' : 'REVIEW',
     decisionReason: paidCampaign
       ? 'Sin datos verificados de precio, fotografías, documentación y conversión no conviene autorizar gasto publicitario.'
