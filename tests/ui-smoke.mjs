@@ -28,6 +28,7 @@ try{
  await mkdir('screenshots',{recursive:true})
  await page.screenshot({path:'screenshots/hazya-desktop-inicio.png',fullPage:false})
  await page.setViewportSize({width:390,height:844})
+ await page.waitForTimeout(350) // Allow sidebar exit transition to finish before mobile capture
  await page.screenshot({path:'screenshots/hazya-mobile-inicio.png',fullPage:false})
  await page.setViewportSize({width:1366,height:860})
  assert.match(await page.title(),/HOUSI|HAZYA/i)
@@ -78,6 +79,7 @@ try{
  assert.match(await page.locator('.workspace-feature-detail').innerText(),/Simulación reiniciada/)
  // Mobile nav, horizontal overflow, and Club tabs
  await page.setViewportSize({width:390,height:844})
+ await page.waitForTimeout(350)
  await page.locator('.mobile-bottom-nav button').filter({hasText:'Club'}).click()
  await page.locator('.club-tabs button').filter({hasText:'Mi Club'}).click()
  await page.screenshot({path:'screenshots/hazya-mobile-club-viewport.png',fullPage:false})
