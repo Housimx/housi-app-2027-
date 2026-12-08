@@ -19,7 +19,7 @@ export const WORKSPACES:WorkCategory[]=[
 {id:'tasks',title:'Agenda y seguimiento',subtitle:'Prioridades, citas y próximos pasos para no perder oportunidades.',focus:'Lo importante no es añadir tareas, sino dar seguimiento.',features:[
  f('next-best-action','Next Best Action','Recomendaciones según datos y actividad real disponible.','BETA','Revisar prioridades',['Detectar falta de datos','Preparar siguiente paso','Confirmar con el broker']),
  f('followup','Seguimientos','Recordatorios, reactivación y mensajes preparados.','DEMO','Preparar mensaje',['Revisar última interacción','Redactar mensaje','Solicitar autorización']),
- f('calendar','Calendar','Google Calendar y proveedores compatibles.','CONNECTABLE','Revisar integración',['Autorizar calendario','Proponer horario','Confirmar cita']),
+ f('calendar','Calendar','Google Calendar y proveedores compatibles.','COMING SOON','Revisar integración',['Autorizar calendario','Proponer horario','Confirmar cita']),
  f('meeting-intelligence','Meeting Intelligence','Brief antes de la visita y acuerdos después.','DEMO','Preparar reunión',['Confirmar cliente y propiedad','Listar objeciones','Registrar acuerdos']),
  f('automation-tasks','Automatización de tareas','Reglas por evento y tiempo con control humano.','COMING SOON','Ver reglas',['Elegir evento','Configurar condición','Aprobar automatización'])
 ]},
@@ -44,14 +44,14 @@ export const WORKSPACES:WorkCategory[]=[
 {id:'marketing',title:'Marketing y distribución',subtitle:'De la propiedad a la demanda y a la visita.',focus:'Una campaña debe producir contactos, no sólo un copy.',features:[
  f('marketing-os','Marketing Studio','Posicionamiento, buyer persona, guiones, copies y fichas.','DEMO','Preparar campaña',['Leer propiedad','Definir comprador ideal','Crear narrativa','Revisar y aprobar']),
  f('campaign-lab','Campaign Lab','Experimentos A/B, hipótesis y aprendizaje con métricas.','DEMO','Diseñar experimento',['Definir hipótesis','Crear variaciones','Medir resultados']),
- f('distribution','Distribution Hub','Portales, redes, sitio propio y exportación supervisada.','CONNECTABLE','Ver canales',['Seleccionar canal','Verificar integración','Exportar o publicar con aprobación']),
+ f('distribution','Distribution Hub','Portales, redes, sitio propio y exportación supervisada.','COMING SOON','Ver canales',['Seleccionar canal','Verificar integración','Exportar o publicar con aprobación']),
  f('broker-site','HAZYA Site','Micrositio del broker conectado al inventario aprobado.','DEMO','Previsualizar sitio',['Perfil de broker','Propiedades autorizadas','Formulario de contacto']),
  f('personal-video','Video Proposal','Diagnóstico, guion y propuesta en video con herramienta externa.','DEMO','Preparar guion',['Definir caso','Preparar script','Revisar CTA']),
  f('social-content','Creative Studio','Brief visual, reels, carruseles y anuncios inmobiliarios.','DEMO','Preparar contenido',['Buyer persona','Idea creativa','Texto y CTA']),
- f('meta-ads','Ads & Attribution','Presupuestos, leads calificados y conversiones verificables.','CONNECTABLE','Revisar campañas',['Auditar propiedad','Configurar proveedor','Aprobar gasto'])
+ f('meta-ads','Ads & Attribution','Presupuestos, leads calificados y conversiones verificables.','COMING SOON','Revisar campañas',['Auditar propiedad','Configurar proveedor','Aprobar gasto'])
 ]},
 {id:'documents',title:'Documentos y expedientes',subtitle:'Información autorizada, revisiones y control de versiones.',focus:'La IA ayuda a revisar, pero no reemplaza al abogado.',features:[
- f('document-vault','Document Vault','Carpetas, versiones, permisos y expedientes.','CONNECTABLE','Revisar estructura',['Autorizar acceso','Clasificar archivos','Asignar permisos']),
+ f('document-vault','Document Vault','Carpetas, versiones, permisos y expedientes.','COMING SOON','Revisar estructura',['Autorizar acceso','Clasificar archivos','Asignar permisos']),
  f('contract-summary','Contract Summary','Resumen de puntos de atención y checklist jurídico.','DEMO','Preparar revisión',['Leer documento autorizado','Detectar puntos a revisar','Escalar a profesional']),
  f('property-pack','Property Intelligence Pack','Ficha, fortaleza, riesgos, estrategia y lista de documentos.','DEMO','Preparar expediente',['Validar datos','Completar documentación','Revisar publicación']),
  f('approval-center','Approval Center','Acciones listas para revisar, editar, aprobar o rechazar.','DEMO','Revisar solicitudes',['Revisar contexto','Editar propuesta','Aprobar o rechazar']),
@@ -63,12 +63,12 @@ export const WORKSPACES:WorkCategory[]=[
  f('client-readiness','Client Readiness','Presupuesto, plazo y financiación declarados por el cliente.','COMING SOON','Ver criterios',['Recopilar contexto','Calcular score explicable','Revisar recomendación']),
  f('weekly-review','Weekly Intelligence','Reporte de contactos, visitas, ofertas, cierres y problemas.','DEMO','Previsualizar reporte',['Reunir eventos','Comparar periodos','Priorizar siguiente semana']),
  f('activity-center','Activity Center','Feed cronológico de acciones y cambios autorizados.','DEMO','Ver actividad',['Crear evento','Vincular registro','Consultar historial']),
- f('analytics','Product & Business Analytics','Conversión y resultados del broker y uso del producto.','CONNECTABLE','Ver métricas',['Instrumentar eventos','Consultar fuente','Mostrar resultados'])
+ f('analytics','Product & Business Analytics','Conversión y resultados del broker y uso del producto.','COMING SOON','Ver métricas',['Instrumentar eventos','Consultar fuente','Mostrar resultados'])
 ]},
 {id:'settings',title:'Cuenta y configuración',subtitle:'Tu Broker OS se adapta a tu operación y tus permisos.',focus:'La información se pide una vez y se usa con autorización.',features:[
  f('broker-profile','AI Broker Profile','Marca, especialidad, zonas, objetivos e identidad visual.','DEMO','Configurar perfil',['Datos básicos','Mercado y servicios','Personalizar tono']),
  f('onboarding','Onboarding progresivo','Broker, mercado, objetivos y primeras acciones.','DEMO','Probar onboarding',['Tipo de broker','Zonas','Prioridad comercial']),
- f('integrations','Integrations Hub','Google Workspace, correo, CRM, WhatsApp y portales.','CONNECTABLE','Explorar conectores',['Elegir proveedor','Autorizar','Validar estado']),
+ f('integrations','Integrations Hub','Google Workspace, correo, CRM, WhatsApp y portales.','COMING SOON','Explorar conectores',['Elegir proveedor','Autorizar','Validar estado']),
  f('import-center','Import Center','Importar CSV/Excel/JSON; distinguir importación de sync.','COMING SOON','Revisar formatos',['Mapear campos','Validar registros','Confirmar importación']),
  f('team','Team Mode','Roles, responsables, colaboración, permisos y auditoría.','DEMO','Ver roles',['Definir equipo','Asignar acceso','Auditar cambios']),
  f('privacy','Seguridad y privacidad','Consentimiento, exportación, eliminación y permisos.','COMING SOON','Ver política',['Verificar titular','Revisar permisos','Registrar decisión']),
