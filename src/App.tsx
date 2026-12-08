@@ -7,6 +7,10 @@ import SmartIntake from './components/SmartIntake'
 import DailyFocus from './components/DailyFocus'
 import { Client360, Property360 } from './components/Record360'
 import './intelligence.css'
+import ClubHOUSI from './components/ClubHOUSI'
+import WorkspaceExplorer from './components/WorkspaceExplorer'
+import GlobalTools from './components/GlobalTools'
+import type { WorkspaceId } from './lib/workspaceCatalog'
 
 type Property = { id: string; title: string; city: string; price_mxn: number; created_at: string }
 type Contact = { id: string; full_name: string; phone: string | null; email: string | null; created_at: string }
@@ -100,7 +104,7 @@ export default function App() {
     </aside>
     {sidebar&&<button className="backdrop" aria-label="Cerrar menú" onClick={()=>setSidebar(false)}/>}
     <div className="app-main">
-      <header className="app-topbar"><button className="mobile-menu" onClick={()=>setSidebar(!sidebar)} aria-label="Abrir menú">☰</button><div className="crumb">HAZYA BROKER OS <span>/</span> {active.name}</div><div className="top-actions"><span className="env-pill">DESARROLLO · SIN LANZAR</span>{session&&<button className="text-button" onClick={()=>void supabase?.auth.signOut()}>Salir</button>}</div></header>
+      <header className="app-topbar"><button className="mobile-menu" onClick={()=>setSidebar(!sidebar)} aria-label="Abrir menú">☰</button><div className="crumb">HAZYA BROKER OS <span>/</span> {active.name}</div><div className="top-actions"><GlobalTools properties={operational?properties:[]} contacts={operational?contacts:[]} onNavigate={navigate}/><span className="env-pill">DESARROLLO · SIN LANZAR</span>{session&&<button className="text-button" onClick={()=>void supabase?.auth.signOut()}>Salir</button>}</div></header>
       <div className="app-content">
         <div className="page-heading"><div><div className="overline">{active.group.toUpperCase()}</div><h1>{active.name}</h1><p>{active.description}</p></div><span className={'status '+(active.phase==='BETA'?'status-progress':'')}>{active.phase}</span></div>
         {!configured&&<div className="notice"><strong>Vista de arquitectura sin conexión.</strong> Puedes explorar todos los módulos. Para guardar datos reales será necesario configurar una base de datos de desarrollo independiente.</div>}
@@ -138,6 +142,8 @@ export default function App() {
           </div>:<div className="notice">Smart Intake funciona en modo demostrativo. Para guardar una propiedad, inicia sesión en un entorno con base de datos autorizada.</div>}
         </>:
         section==='contacts'?operational?<div className="content-columns"><form className="form-card" onSubmit={addContact}><h2>Agregar cliente</h2><label>Nombre<input required maxLength={160} value={fullName} onChange={e=>setFullName(e.target.value)}/></label><label>Teléfono<input maxLength={30} value={phone} onChange={e=>setPhone(e.target.value)}/></label><label>Correo<input type="email" maxLength={254} value={contactEmail} onChange={e=>setContactEmail(e.target.value)}/></label><button className="primary">Guardar cliente</button></form><div className="data-card"><h2>Contactos <span>{contacts.length}</span></h2>{contacts.length?contacts.map(c=><div className="data-row" key={c.id}><strong>{c.full_name}</strong><span>{c.phone||c.email||'Sin información adicional'}</span><Client360 contact={c}/></div>):<p>No hay contactos registrados.</p>}</div></div>:<div className="notice">Inicia sesión en un entorno autorizado para consultar y administrar los contactos. Client 360 utilizará únicamente los datos registrados.</div>:
+        (section==='community'||section==='academy')?<ClubHOUSI key={section} initialTab={section==='academy'?'academy':'resumen'}/>:
+        (['pipeline','tasks','matching','ai','marketing','documents','reports','settings'] as ModuleId[]).includes(section)?<WorkspaceExplorer key={section} section={section as WorkspaceId}/>:
         <div className="placeholder-layout"><section className="feature-panel"><div className="feature-icon">{active.icon}</div><h2>{active.name}</h2><p>{active.description}</p><div className="planned-label">FUNCIONALIDADES CONTEMPLADAS</div><div className="feature-list">{active.features.map(f=><div key={f}><span>○</span>{f}</div>)}</div><div className="module-footnote">Esta sección es parte del esqueleto navegable. Sus funciones aún no están implementadas.</div></section><aside className="roadmap-card"><h3>Estado del módulo</h3><div className="timeline-step done"><b>1</b><span>Definición del módulo</span></div><div className="timeline-step"><b>2</b><span>Diseño de datos y flujos</span></div><div className="timeline-step"><b>3</b><span>Implementación funcional</span></div><div className="timeline-step"><b>4</b><span>Pruebas y validación</span></div><p>Sin datos ficticios presentados como reales.</p></aside></div>}
       </div>
     </div>
