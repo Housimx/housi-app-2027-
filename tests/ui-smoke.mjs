@@ -51,6 +51,7 @@ try{
  assert.equal(await page.locator('.pi-print .pi-sheet').count(),6)
  await page.locator('.pi-results').screenshot({path:'screenshots/hazya-property-intelligence-demo.png'})
  await page.setViewportSize({width:390,height:844})
+ await page.waitForTimeout(350) // Mobile drawer off-canvas transition
  await page.locator('.pi-results').scrollIntoViewIfNeeded()
  await page.screenshot({path:'screenshots/hazya-property-intelligence-mobile.png',fullPage:false})
  const piWidth=await page.evaluate(()=>({scroll:document.documentElement.scrollWidth,viewport:window.innerWidth}))
