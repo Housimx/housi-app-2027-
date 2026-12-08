@@ -53,7 +53,7 @@ export const WORKSPACES:WorkCategory[]=[
 {id:'documents',title:'Documentos y expedientes',subtitle:'Información autorizada, revisiones y control de versiones.',focus:'La IA ayuda a revisar, pero no reemplaza al abogado.',features:[
  f('document-vault','Document Vault','Carpetas, versiones, permisos y expedientes.','COMING SOON','Revisar estructura',['Autorizar acceso','Clasificar archivos','Asignar permisos']),
  f('contract-summary','Contract Summary','Resumen de puntos de atención y checklist jurídico.','DEMO','Preparar revisión',['Leer documento autorizado','Detectar puntos a revisar','Escalar a profesional']),
- f('property-pack','Property Intelligence Pack','Ficha, fortaleza, riesgos, estrategia y lista de documentos.','DEMO','Preparar expediente',['Validar datos','Completar documentación','Revisar publicación']),
+ f('property-pack','Property Intelligence / CMA','Siete perspectivas para valorar, presentar y lanzar una propiedad desde Property 360.','DEMO','Abrir Property 360',['Smart Intake','CMA con comparables aportados','Evaluación de rentabilidad','Estrategia comercial','Owner Report de seis páginas']),
  f('approval-center','Approval Center','Acciones listas para revisar, editar, aprobar o rechazar.','DEMO','Revisar solicitudes',['Revisar contexto','Editar propuesta','Aprobar o rechazar']),
  f('document-intake','Carga de archivos','Fotos, videos, PDF y documentos con consentimiento.','COMING SOON','Ver formatos',['Autorizar documento','Extraer campos','Confirmar datos'])
 ]},
