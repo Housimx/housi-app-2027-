@@ -56,7 +56,7 @@ export default function ClubHOUSI({initialTab='resumen'}:{initialTab?:ClubTab}){
    <nav className="club-tabs" aria-label="Áreas del Club HOUSI">{CLUB_TABS.map(t=><button type="button" aria-current={tab===t.id?'page':undefined} className={tab===t.id?'selected':''} key={t.id} onClick={()=>goto(t.id)}><span aria-hidden="true">{t.symbol}</span>{t.title}</button>)}</nav>
    <div className="club-stage"><div className="workspace-section-title"><div><span className="workspace-eyebrow">CLUB HOUSI / {heading?.toUpperCase()}</span><h3>{heading}</h3></div><span className="demo-flag">DEMO</span></div>
     {notice&&<div className="workspace-notice" role="status">{notice}</div>}
-    {tab==='resumen'&&<><p>Explora la experiencia completa del Club sin salir de HAZYA.</p><div className="club-grid">{[
+    {tab==='resumen'&&<><p>Explora la experiencia completa del Club sin salir de HAZYA.</p><div className="club-grid">{([
      {id:'muro',icon:'◫',title:'Publica una oportunidad',text:'Colabora con asesores de todo México.'},
      {id:'directorio',icon:'◎',title:'Encuentra un colega',text:'Perfiles, zonas y especialidades.'},
      {id:'academy',icon:'▤',title:'Aprende con Academy',text:'Rutas y materiales de capacitación.'},
