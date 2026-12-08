@@ -31,6 +31,7 @@ export const WORKSPACES:WorkCategory[]=[
  f('alliance-match','HAZYA × HOUSI Alliance','Colaboración sujeta a autorización y acuerdos claros.','DEMO','Simular alianza',['Seleccionar colega','Revisar condiciones','Solicitar aprobación'])
 ]},
 {id:'ai',title:'HAZYA Intelligence',subtitle:'Inteligencia de mercado, especialistas y decisiones contextuales.',focus:'No obligar al broker a entender agentes para conseguir un resultado.',features:[
+ f('property-pack','Property Intelligence / CMA','Siete perspectivas para valorar, presentar y lanzar una propiedad desde Property 360.','DEMO','Abrir Property 360',['Smart Intake','CMA con comparables aportados','Evaluación de rentabilidad','Estrategia comercial','Owner Report de seis páginas']),
  f('market-radar','Market Radar','Búsqueda de oportunidades y señales en fuentes públicas.','DEMO','Explorar investigación',['Definir zona','Identificar fuentes','Revisar señales']),
  f('zone-intelligence','Zone Intelligence','Tendencias, oferta y segmentos por zona.','DEMO','Analizar zona',['Definir geografía','Comparar inventario','Evaluar demanda']),
  f('pricing','Pricing Research','Comparables documentados y análisis comercial orientativo.','DEMO','Preparar opinión',['Reunir comparables','Anotar fechas y superficies','Proponer rango orientativo']),
@@ -53,7 +54,6 @@ export const WORKSPACES:WorkCategory[]=[
 {id:'documents',title:'Documentos y expedientes',subtitle:'Información autorizada, revisiones y control de versiones.',focus:'La IA ayuda a revisar, pero no reemplaza al abogado.',features:[
  f('document-vault','Document Vault','Carpetas, versiones, permisos y expedientes.','COMING SOON','Revisar estructura',['Autorizar acceso','Clasificar archivos','Asignar permisos']),
  f('contract-summary','Contract Summary','Resumen de puntos de atención y checklist jurídico.','DEMO','Preparar revisión',['Leer documento autorizado','Detectar puntos a revisar','Escalar a profesional']),
- f('property-pack','Property Intelligence / CMA','Siete perspectivas para valorar, presentar y lanzar una propiedad desde Property 360.','DEMO','Abrir Property 360',['Smart Intake','CMA con comparables aportados','Evaluación de rentabilidad','Estrategia comercial','Owner Report de seis páginas']),
  f('approval-center','Approval Center','Acciones listas para revisar, editar, aprobar o rechazar.','DEMO','Revisar solicitudes',['Revisar contexto','Editar propuesta','Aprobar o rechazar']),
  f('document-intake','Carga de archivos','Fotos, videos, PDF y documentos con consentimiento.','COMING SOON','Ver formatos',['Autorizar documento','Extraer campos','Confirmar datos'])
 ]},
