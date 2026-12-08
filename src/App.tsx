@@ -3,6 +3,10 @@ import type { Session } from '@supabase/supabase-js'
 import { configured, supabase } from './lib/supabase'
 import './shell.css'
 import HazyaCommand from './components/HazyaCommand'
+import SmartIntake from './components/SmartIntake'
+import DailyFocus from './components/DailyFocus'
+import { Client360, Property360 } from './components/Record360'
+import './intelligence.css'
 
 type Property = { id: string; title: string; city: string; price_mxn: number; created_at: string }
 type Contact = { id: string; full_name: string; phone: string | null; email: string | null; created_at: string }
@@ -10,8 +14,8 @@ type ModuleId = 'home'|'properties'|'contacts'|'pipeline'|'tasks'|'matching'|'ai
 type Module = { id: ModuleId; name: string; icon: string; group: string; description: string; features: string[]; phase: string }
 const modules: Module[] = [
   { id:'home',name:'HAZYA Command',icon:'⌂',group:'Operación',description:'El centro de operaciones inmobiliario: una solicitud, un plan y el siguiente paso.',features:['Indicadores de actividad','Seguimientos prioritarios','Acciones rápidas','Resumen de oportunidades'],phase:'BETA' },
-  { id:'properties',name:'Propiedades',icon:'▦',group:'Operación',description:'Inventario centralizado de propiedades.',features:['Alta y consulta de propiedades','Galería y fichas','Estados de comercialización','Importación y exportación'],phase:'BETA' },
-  { id:'contacts',name:'Clientes',icon:'♙',group:'Operación',description:'Organiza compradores, propietarios, arrendatarios y prospectos.',features:['Alta y consulta de contactos','Perfil de búsqueda','Historial de interacción','Etiquetas y origen'],phase:'BETA' },
+  { id:'properties',name:'Propiedades',icon:'▦',group:'Operación',description:'Inventario centralizado de propiedades.',features:['Alta y consulta (BETA)','Smart Intake por texto (BETA)','Property 360 con datos básicos (BETA)','Galería e importación (COMING SOON)'],phase:'BETA' },
+  { id:'contacts',name:'Clientes',icon:'♙',group:'Operación',description:'Organiza compradores, propietarios, arrendatarios y prospectos.',features:['Alta y consulta (BETA)','Client 360 básico (BETA)','Perfil de búsqueda (COMING SOON)','Historial de conversación (COMING SOON)'],phase:'BETA' },
   { id:'pipeline',name:'Oportunidades',icon:'◫',group:'Operación',description:'Visualiza cada negociación desde el primer contacto hasta el cierre.',features:['Embudo comercial','Etapas personalizadas','Valor de operación','Motivos de pérdida'],phase:'COMING SOON' },
   { id:'tasks',name:'Agenda y tareas',icon:'◷',group:'Operación',description:'Recordatorios, visitas y seguimiento comercial.',features:['Tareas por fecha','Agenda de visitas','Recordatorios','Prioridades'],phase:'COMING SOON' },
   { id:'matching',name:'Matching IA',icon:'◇',group:'Inteligencia artificial',description:'Cruza necesidades de clientes con propiedades disponibles.',features:['Coincidencias explicadas','Filtros de búsqueda','Recomendaciones revisables','Alertas de nuevas coincidencias'],phase:'COMING SOON' },
@@ -105,6 +109,7 @@ export default function App() {
         {message&&<div role="status" className="notice">{message}</div>}
         {section==='home'?<>
           <HazyaCommand propertyCount={operational?properties.length:null} contactCount={operational?contacts.length:null} onNavigate={navigate}/>
+          <DailyFocus properties={properties} contacts={contacts} connected={operational} onNavigate={navigate}/>
           <div className="hazya-home-prompt">
             <div><strong>Un cliente → una acción → un negocio.</strong><p>Comienza registrando inventario y contactos. Las demás áreas se integrarán por etapas, con permisos y controles.</p></div>
             <button type="button" className="primary" onClick={()=>navigate('properties')}>Registrar propiedad →</button>
@@ -113,8 +118,26 @@ export default function App() {
             <div className="module-grid">{modules.filter(m=>!['home','settings'].includes(m.id)).map(m=><button key={m.id} className="module-card" onClick={()=>navigate(m.id)}><span className="module-symbol">{m.icon}</span><strong>{m.name}</strong><small>{m.description}</small><span className="module-link">{m.phase} · Abrir módulo →</span></button>)}</div>
           </details>
         </>:
-        section==='properties'&&operational?<div className="content-columns"><form className="form-card" onSubmit={addProperty}><h2>Agregar propiedad</h2><label>Nombre o título<input required maxLength={160} value={title} onChange={e=>setTitle(e.target.value)}/></label><label>Ciudad<input required maxLength={120} value={city} onChange={e=>setCity(e.target.value)}/></label><label>Precio MXN<input required type="number" min="0" step="0.01" value={price} onChange={e=>setPrice(e.target.value)}/></label><button className="primary">Guardar propiedad</button></form><div className="data-card"><h2>Inventario <span>{properties.length}</span></h2>{properties.length?properties.map(p=><div className="data-row" key={p.id}><strong>{p.title}</strong><span>{p.city} · {p.price_mxn.toLocaleString('es-MX',{style:'currency',currency:'MXN'})}</span></div>):<p>No hay propiedades registradas.</p>}</div></div>:
-        section==='contacts'&&operational?<div className="content-columns"><form className="form-card" onSubmit={addContact}><h2>Agregar cliente</h2><label>Nombre<input required maxLength={160} value={fullName} onChange={e=>setFullName(e.target.value)}/></label><label>Teléfono<input maxLength={30} value={phone} onChange={e=>setPhone(e.target.value)}/></label><label>Correo<input type="email" maxLength={254} value={contactEmail} onChange={e=>setContactEmail(e.target.value)}/></label><button className="primary">Guardar cliente</button></form><div className="data-card"><h2>Contactos <span>{contacts.length}</span></h2>{contacts.length?contacts.map(c=><div className="data-row" key={c.id}><strong>{c.full_name}</strong><span>{c.phone||c.email||'Sin información adicional'}</span></div>):<p>No hay contactos registrados.</p>}</div></div>:
+        section==='properties'?<>
+          <SmartIntake isConnected={operational} onApplyDraft={draft=>{setTitle(draft.title);setCity(draft.city);setPrice(draft.priceMxn===null?'':String(draft.priceMxn));setMessage('Borrador trasladado al formulario. Confirma o corrige los datos antes de guardar.')}}/>
+          {operational?<div className="content-columns">
+            <form className="form-card" onSubmit={addProperty}>
+              <h2>Confirmar alta de propiedad</h2>
+              <label>Nombre o título<input required maxLength={160} value={title} onChange={e=>setTitle(e.target.value)}/></label>
+              <label>Ciudad<input required maxLength={120} value={city} onChange={e=>setCity(e.target.value)}/></label>
+              <label>Precio MXN<input required type="number" min="0" step="0.01" value={price} onChange={e=>setPrice(e.target.value)}/></label>
+              <button className="primary">Guardar propiedad (requiere confirmación)</button>
+              <small>La base actual sólo guarda título, ciudad y precio. Los demás datos del borrador aún no se guardan.</small>
+            </form>
+            <div className="data-card"><h2>Mi inventario <span>{properties.length}</span></h2>
+              {properties.length?properties.map(p=><div className="data-row" key={p.id}>
+                <strong>{p.title}</strong><span>{p.city} · {p.price_mxn.toLocaleString('es-MX',{style:'currency',currency:'MXN'})}</span>
+                <Property360 property={p}/>
+              </div>):<p>No hay propiedades registradas.</p>}
+            </div>
+          </div>:<div className="notice">Smart Intake funciona en modo demostrativo. Para guardar una propiedad, inicia sesión en un entorno con base de datos autorizada.</div>}
+        </>:
+        section==='contacts'&&operational?<div className="content-columns"><form className="form-card" onSubmit={addContact}><h2>Agregar cliente</h2><label>Nombre<input required maxLength={160} value={fullName} onChange={e=>setFullName(e.target.value)}/></label><label>Teléfono<input maxLength={30} value={phone} onChange={e=>setPhone(e.target.value)}/></label><label>Correo<input type="email" maxLength={254} value={contactEmail} onChange={e=>setContactEmail(e.target.value)}/></label><button className="primary">Guardar cliente</button></form><div className="data-card"><h2>Contactos <span>{contacts.length}</span></h2>{contacts.length?contacts.map(c=><div className="data-row" key={c.id}><strong>{c.full_name}</strong><span>{c.phone||c.email||'Sin información adicional'}</span><Client360 contact={c}/></div>):<p>No hay contactos registrados.</p>}</div></div>:
         <div className="placeholder-layout"><section className="feature-panel"><div className="feature-icon">{active.icon}</div><h2>{active.name}</h2><p>{active.description}</p><div className="planned-label">FUNCIONALIDADES CONTEMPLADAS</div><div className="feature-list">{active.features.map(f=><div key={f}><span>○</span>{f}</div>)}</div><div className="module-footnote">Esta sección es parte del esqueleto navegable. Sus funciones aún no están implementadas.</div></section><aside className="roadmap-card"><h3>Estado del módulo</h3><div className="timeline-step done"><b>1</b><span>Definición del módulo</span></div><div className="timeline-step"><b>2</b><span>Diseño de datos y flujos</span></div><div className="timeline-step"><b>3</b><span>Implementación funcional</span></div><div className="timeline-step"><b>4</b><span>Pruebas y validación</span></div><p>Sin datos ficticios presentados como reales.</p></aside></div>}
       </div>
     </div>
