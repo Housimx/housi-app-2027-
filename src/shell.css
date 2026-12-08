@@ -28,3 +28,14 @@
   .mobile-bottom-nav button.selected{color:#83faf0}
 }
 @media(prefers-reduced-motion:reduce){.app-sidebar,.module-card{transition:none!important;transform:none!important}}
+
+/* Identidad HAZYA AI-first; HOUSI conserva su rol comunitario */
+.app-sidebar{background:#07111f;color:#ecfaff}
+.brand-mark{background:#00e5ff;color:#07111f}
+.brand strong{letter-spacing:.075em}
+.nav-item.selected{box-shadow:inset 3px 0 #00e5ff}
+.nav-item i{color:#00e5ff}
+.crumb{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
+.top-actions{flex-shrink:0;min-width:0}
+.global-tools button:focus-visible,.nav-item:focus-visible,.nav-area:focus-visible,.mobile-bottom-nav button:focus-visible{outline:3px solid #00c0d1;outline-offset:2px}
+@media(max-width:760px){.env-pill{display:none}.app-topbar{gap:5px;padding:0 12px}.crumb{font-size:11px}.top-actions{gap:5px}.mobile-menu{flex-shrink:0}.mobile-bottom-nav{background:#07111f}}
