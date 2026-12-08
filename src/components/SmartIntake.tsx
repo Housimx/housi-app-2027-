@@ -4,10 +4,11 @@ import '../intelligence.css'
 
 interface Props {
   onApplyDraft: (draft: SmartPropertyDraft) => void
+  onAnalyzeDraft?: (draft: SmartPropertyDraft) => void
   isConnected: boolean
 }
 
-export default function SmartIntake({ onApplyDraft, isConnected }: Props) {
+export default function SmartIntake({ onApplyDraft, onAnalyzeDraft, isConnected }: Props) {
   const [input,setInput] = useState('')
   const [draft,setDraft] = useState<SmartPropertyDraft|null>(null)
   return <div className="intake-card">
@@ -29,7 +30,10 @@ export default function SmartIntake({ onApplyDraft, isConnected }: Props) {
         <div><dt>Superficie</dt><dd>{draft.areaSqm!==null?draft.areaSqm+' m²':'Por confirmar'}</dd></div>
       </dl>
       {draft.missing.length>0&&<p className="intake-missing">Falta confirmar: {draft.missing.join(' · ')}</p>}
+      <div className="intake-action">
       <button type="button" className="primary" onClick={()=>onApplyDraft(draft)}>Utilizar en el formulario →</button>
+      {onAnalyzeDraft&&<button type="button" className="primary" onClick={()=>onAnalyzeDraft(draft)}>Analizar con HAZYA →</button>}
+      </div>
       <p className="intake-notice">{isConnected?'Revisa y confirma los campos antes de guardar.':'Puedes preparar el borrador; para guardar debes iniciar sesión y tener una base conectada.'}</p>
       <details><summary>Alcance de esta versión</summary>{draft.notes.map(n=><p key={n}>{n}</p>)}</details>
     </div>}
