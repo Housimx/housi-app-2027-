@@ -60,6 +60,7 @@ export default function HazyaCommand({ propertyCount, contactCount, onNavigate }
       </div>
       <p>{result.explanation}</p>
       <div className="hazya-command-next"><strong>Next Best Action</strong><span>{result.nextBestAction}</span></div>
+      {result.decision && <p className="hazya-command-decision"><strong>Decision Engine · {result.decision}</strong> — {result.decisionReason}</p>}
       <h4>Información que necesitamos</h4>
       <ol>{result.questions.map(q => <li key={q}>{q}</li>)}</ol>
       <div className="hazya-command-experts">Especialidades propuestas: {result.specialists.join(' · ')}</div>
