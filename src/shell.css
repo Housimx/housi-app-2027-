@@ -27,7 +27,7 @@
   .mobile-bottom-nav button small{font-size:10px}
   .mobile-bottom-nav button.selected{color:#83faf0}
 }
-@media(prefers-reduced-motion:reduce){.app-sidebar,.module-card{transition:none!important;transform:none!important}}
+@media(prefers-reduced-motion:reduce){.app-sidebar,.module-card{transition:none!important}}
 
 /* Identidad HAZYA AI-first; HOUSI conserva su rol comunitario */
 .app-sidebar{background:#07111f;color:#ecfaff}
