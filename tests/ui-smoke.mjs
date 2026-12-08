@@ -40,6 +40,17 @@ try{
  await page.locator('#smart-intake-description').fill('Departamento en Tulum, 2 recámaras, 2 baños, 85 m², precio $3,200,000 MXN')
  await page.getByRole('button',{name:'Extraer borrador'}).click()
  await page.screenshot({path:'screenshots/hazya-desktop-smart-intake.png',fullPage:false})
+ // New Property Intelligence reuses existing Smart Intake, with no fake live market feed
+ await page.getByRole('button',{name:'Analizar con HAZYA'}).click()
+ await page.locator('.pi-wrapper .pi-head h2').waitFor()
+ await page.getByRole('button',{name:'Cargar caso ficticio completo'}).click()
+ await page.getByRole('button',{name:'Generar expediente'}).click()
+ await page.locator('.pi-results').waitFor({timeout:12000})
+ assert.match(await page.locator('.pi-score').innerText(),/72\/100/)
+ assert.equal(await page.locator('.pi-agent.done').count(),7)
+ assert.equal(await page.locator('.pi-print .pi-sheet').count(),6)
+ await page.locator('.pi-results').screenshot({path:'screenshots/hazya-property-intelligence-demo.png'})
+
  assert.match(await page.locator('.intake-results').innerText(),/3,200,000/)
  // Explore Club HOUSI via the actual sidebar, not a direct hidden URL
  await page.locator('.app-sidebar .nav-area').filter({hasText:'Club HOUSI'}).click()
