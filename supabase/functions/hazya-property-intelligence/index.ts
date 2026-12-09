@@ -138,7 +138,7 @@ Deno.serve(async(req:Request)=>{
  const origins=(Deno.env.get('HAZYA_ALLOWED_ORIGINS')||'http://localhost:5173')
   .split(',').map(x=>x.trim()).filter(Boolean)
  if(origin&&!origins.includes(origin))return json({error:'ORIGIN_DENIED'},403)
- const cors=origin?{'Access-Control-Allow-Origin':origin,'Vary':'Origin',
+ const cors:Record<string,string>=origin?{'Access-Control-Allow-Origin':origin,'Vary':'Origin',
   'Access-Control-Allow-Headers':'authorization, apikey, content-type, x-client-info',
   'Access-Control-Allow-Methods':'POST,OPTIONS'}:{}
  if(req.method==='OPTIONS')return new Response(null,{status:204,headers:cors})
