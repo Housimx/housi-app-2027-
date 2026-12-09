@@ -6,9 +6,9 @@ const read=(path)=>readFileSync(new URL('../'+path,import.meta.url),'utf8')
 const sql=read('supabase/schema_drafts/hazya_staging_v1.sql')
 const edge=read('supabase/functions/hazya-property-intelligence/index.ts')
 
-test('Proposed schema is explicitly HAZYA-only and never auto-deployed',()=>{
- assert.match(sql,/NOT APPLIED/)
- assert.match(sql,/Never run in HOUSI Creative Brain/)
+test('Deployed schema is isolated to dedicated HAZYA project and never used on HOUSI',()=>{
+ assert.match(sql,/applied ONLY in dedicated HAZYA project/)
+ assert.match(sql,/NEVER run on HOUSI Creative Brain/)
  assert.doesNotMatch(sql,/DROP TABLE public\./i)
 })
 
