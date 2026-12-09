@@ -75,8 +75,8 @@ test('Input-derived analysis never calls network or model services',()=>{
 test('Intelligence reuses Smart Intake and saved Property 360',()=>{
  const app=read('src/App.tsx')
  const intake=read('src/components/SmartIntake.tsx')
- assert.match(app,/onAnalyzeDraft=\{startIntelligence\}/)
- assert.match(app,/PropertyIntelligenceDemo draft=\{analysisDraft\}/)
+ assert.match(app,/onAnalyzeDraft=\{draft=>startIntelligence\(draft\)\}/)
+ assert.match(app,/PropertyIntelligenceDemo draft=\{analysisDraft\} propertyId=\{analysisPropertyId\}/)
  assert.match(app,/onAnalyze=\{analyzeSaved\}/)
  assert.match(intake,/onAnalyzeDraft\?\:/)
 })
