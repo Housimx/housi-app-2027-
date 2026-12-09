@@ -67,7 +67,7 @@ test('Comparable without a source is rejected from any CMA',()=>{
 test('Input-derived analysis never calls network or model services',()=>{
  assert.doesNotMatch(source,/\bfetch\s*\(|XMLHttpRequest|supabase\.|OPENAI_API_KEY|service_role/)
  const ui=read('src/components/PropertyIntelligenceDemo.tsx')
- assert.match(ui,/No se recuperan inmuebles desde internet/)
+ assert.match(ui,/Datos aportados o inventario autorizado/)
  assert.match(ui,/CASO COMPLETAMENTE FICTICIO/)
  assert.match(ui,/Imprimir \/ Guardar como PDF/)
 })
