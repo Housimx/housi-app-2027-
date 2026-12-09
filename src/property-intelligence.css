@@ -60,3 +60,11 @@
 .pi-mini-action{background:#edf8f9;color:#0c7487;border:1px solid #c1dfe6;border-radius:8px;font-size:11px;padding:10px 11px;margin-top:12px;font-weight:800}
 @media(max-width:760px){.pi-connector-grid{grid-template-columns:1fr}.pi-connector-heading{display:block}.pi-connector-heading .pi-demo-label{display:inline-block;margin-top:10px}.pi-inventory-list article{align-items:flex-start;flex-direction:column}.pi-inventory-list article button{width:100%}}
 @media print{.pi-connectors{display:none!important}.pi-mini-action{display:none!important}}
+
+.pi-save-row{display:flex;align-items:center;justify-content:space-between;gap:12px;border:1px solid #d3e9e9;border-radius:10px;padding:13px 15px;margin:14px 0;background:#f4fcfc}
+.pi-save-row strong{display:block;font-size:12px;color:#245164}
+.pi-save-row small{display:block;font-size:11px;line-height:1.5;margin-top:5px;color:#708994}
+.pi-save-row>button{flex:0 0 auto}
+.pi-save-row>button:disabled{cursor:not-allowed;opacity:.45}
+.pi-storage-feedback{font-size:11px;color:#4d7282;background:#eef9fa;border:1px solid #cfebeb;border-radius:9px;padding:11px;margin:0 0 15px;line-height:1.6}
+@media(max-width:620px){.pi-save-row{display:block}.pi-save-row>button{margin-top:12px;width:100%}}
