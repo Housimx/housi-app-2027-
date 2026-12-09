@@ -58,6 +58,7 @@ export default function App() {
   const [phone,setPhone] = useState('')
   const [contactEmail,setContactEmail] = useState('')
   const [analysisDraft,setAnalysisDraft] = useState<SmartPropertyDraft|null>(null)
+  const [analysisPropertyId,setAnalysisPropertyId] = useState<string|null>(null)
   useEffect(() => {
     if (!supabase) {setLoading(false);return}
     supabase.auth.getSession().then(({data,error})=>{setSession(data.session);setLoading(false);if(error)setMessage(error.message)})
@@ -91,7 +92,8 @@ export default function App() {
     if(error){setMessage(error.message);return}
     setFullName('');setPhone('');setContactEmail('');setMessage('Contacto guardado');await refresh()
   }
-  function startIntelligence(draft:SmartPropertyDraft){
+  function startIntelligence(draft:SmartPropertyDraft,propertyId:string|null=null){
+    setAnalysisPropertyId(propertyId)
     setAnalysisDraft({...draft})
     requestAnimationFrame(()=>document.getElementById('property-intelligence')?.scrollIntoView({behavior:'smooth',block:'start'}))
   }
@@ -99,7 +101,7 @@ export default function App() {
     startIntelligence({
       sourceText:property.title,title:property.title,city:property.city,priceMxn:property.price_mxn,
       propertyType:null,bedrooms:null,bathrooms:null,areaSqm:null,notes:[],missing:[]
-    })
+    },property.id)
   }
   const active=modules.find(m=>m.id===section)!
   const navigate=(id:ModuleId)=>{setSection(id);setExpanded(areas.find(a=>a.ids.includes(id))?.label||'');setSidebar(false);setMessage('')}
@@ -138,8 +140,8 @@ export default function App() {
         section==='properties'?<>
           <SmartIntake isConnected={operational}
             onApplyDraft={draft=>{setTitle(draft.title);setCity(draft.city);setPrice(draft.priceMxn===null?'':String(draft.priceMxn));setMessage('Borrador trasladado al formulario. Confirma o corrige los datos antes de guardar.')}}
-            onAnalyzeDraft={startIntelligence}/>
-          <PropertyIntelligenceDemo draft={analysisDraft}/>
+            onAnalyzeDraft={draft=>startIntelligence(draft)}/>
+          <PropertyIntelligenceDemo draft={analysisDraft} propertyId={analysisPropertyId}/>
           {operational?<div className="content-columns">
             <form className="form-card" onSubmit={addProperty}>
               <h2>Confirmar alta de propiedad</h2>
