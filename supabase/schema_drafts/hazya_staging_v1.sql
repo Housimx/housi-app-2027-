@@ -57,6 +57,11 @@ create table if not exists public.property_comparables (
   constraint comparables_match_owned_property foreign key(property_id, owner_id)
     references public.properties(id, owner_id) on delete cascade
 );
+-- Every comparable is stored once per property, evidence label and observed price.
+-- Changed prices are retained as a new observation rather than rewriting old data.
+create unique index if not exists comparables_evidence_unique
+  on public.property_comparables(property_id, owner_id, source_label, price_mxn, area_sqm);
+
 create index if not exists comparables_owner_property_idx
   on public.property_comparables(owner_id, property_id, observed_on desc);
 
