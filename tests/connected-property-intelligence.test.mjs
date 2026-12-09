@@ -24,7 +24,7 @@ test('AI provider key and licensed data tokens remain server-side',()=>{
 test('Backend authenticates JWT and restricts to dedicated HAZYA testers',()=>{
  assert.match(edge,/auth\/v1\/user/)
  assert.match(edge,/HAZYA_TEST_USER_IDS/)
- assert.match(edge,/allowed\.includes\(user\.id\)/)
+ assert.match(edge,/allowed\.includes\(userId\)/)
  assert.match(edge,/ORIGIN_DENIED/)
  assert.match(edge,/AUTH_REQUIRED/)
  assert.match(edge,/PAYLOAD_TOO_LARGE/)
