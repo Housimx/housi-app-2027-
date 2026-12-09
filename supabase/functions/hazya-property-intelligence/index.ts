@@ -144,7 +144,7 @@ async function easybrokerInventory(){
  const base=isStage?'https://api.stagingeb.com/v1/properties':'https://api.easybroker.com/v1/properties'
  const controller=new AbortController(),timeout=setTimeout(()=>controller.abort(),12000)
  try{
-  const response=await fetch(base+'?page=1&limit=20&search[operation_type]=sale',{
+  const response=await fetch(base+'?page=1&limit=20',{
    headers:{'Accept':'application/json','X-Authorization':key},signal:controller.signal
   })
   if(!response.ok)return {status:502,body:{error:'EASYBROKER_ERROR',detail:'Error al consultar inventario autorizado.',providerStatus:response.status}}
@@ -208,8 +208,13 @@ Deno.serve(async(req:Request)=>{
   body=object(JSON.parse(content))
  }catch{return json({error:'INVALID_JSON'},400,cors)}
  const mode=string(body.mode,24)
- if(mode==='health')return json({mode,aiConfigured:Boolean(Deno.env.get('OPENAI_API_KEY')),
-  inventoryConfigured:Boolean(Deno.env.get('EASYBROKER_API_KEY')),staging:true},200,cors)
+ if(mode==='health'){
+  const inventoryAllowed=(Deno.env.get('HAZYA_INVENTORY_USER_IDS')||'')
+    .split(',').map(x=>x.trim()).filter(Boolean)
+  return json({mode,aiConfigured:Boolean(Deno.env.get('OPENAI_API_KEY')),
+    inventoryConfigured:inventoryAllowed.includes(userId)&&Boolean(Deno.env.get('EASYBROKER_API_KEY')),
+    staging:true},200,cors)
+ }
  if(mode==='ai'){
   if(body.confirmSendToAI!==true)return json({error:'CONSENT_REQUIRED',detail:'El usuario debe autorizar el envío a un proveedor externo.'},403,cors)
   if(!Deno.env.get('OPENAI_API_KEY'))return json({error:'AI_NOT_CONFIGURED',
