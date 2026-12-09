@@ -109,7 +109,7 @@ export default function PropertyIntelligenceDemo({draft}:Props){
    </div>
    <div className="pi-checks"><label><input type="checkbox" checked={input.hasOwnerPermission} onChange={e=>patch('hasOwnerPermission',e.target.checked)}/> Autorización comercial confirmada por el broker</label><label><input type="checkbox" checked={input.hasDocs} onChange={e=>patch('hasDocs',e.target.checked)}/> Documentación declarada como disponible</label></div>
    <div className="pi-comps">
-    <div className="pi-comps-title"><strong>Comparables aportados</strong><span>No se recuperan inmuebles desde internet</span></div>
+    <div className="pi-comps-title"><strong>Comparables aportados</strong><span>Datos aportados o inventario autorizado; no son ventas cerradas</span></div>
     {input.comparables.map((c,i)=><div className="pi-comprow" key={c.id}>
       <strong>{c.label}</strong>
       <label>Precio MXN<input aria-label={'Precio '+c.label} type="number" min="0" value={c.priceMxn??''} onChange={e=>patchComparable(i,'priceMxn',number(e.target.value))}/></label>
@@ -119,11 +119,11 @@ export default function PropertyIntelligenceDemo({draft}:Props){
     <button type="button" className="pi-ghost" onClick={()=>setInput(v=>({...v,comparables:[...v.comparables,{id:String(v.comparables.length+1),label:'Comparable '+(v.comparables.length+1),priceMxn:null,areaSqm:null,source:''}]}))}>＋ Agregar comparable</button>
    </div>
    <section className="pi-connectors" aria-label="Conexiones de datos e inteligencia artificial">
-    <div className="pi-connector-heading"><div><span className="pi-kicker">HAZYA CONNECTORS · STAGING</span><h3>Fuentes verificables e IA conectada</h3><p>Estas funciones requieren un servidor HAZYA independiente, una cuenta de prueba y claves privadas. No se conectan al proyecto HOUSI.</p></div><span className="pi-demo-label">REQUIERE CONFIGURACIÓN</span></div>
+    <div className="pi-connector-heading"><div><span className="pi-kicker">HAZYA CONNECTORS · STAGING</span><h3>Fuentes trazables e IA conectable</h3><p>Estas funciones requieren un servidor HAZYA independiente, una cuenta de prueba y claves privadas. No se conectan al proyecto HOUSI.</p></div><span className="pi-demo-label">REQUIERE CONFIGURACIÓN</span></div>
     <div className="pi-connector-grid">
      <div className="pi-connector-card">
       <strong>EasyBroker · inventario autorizado</strong>
-      <p>Consulta los anuncios de la cuenta conectada. Son precios publicados, no operaciones cerradas ni comparables verificados independientemente.</p>
+      <p>Consulta los anuncios de la cuenta conectada. Son precios publicados, no operaciones cerradas ni comparables verificados independientemente.</p><p>Contexto macro oficial: <a href="https://www.gob.mx/shf/documentos/indice-shf-de-precios-de-la-vivienda-en-mexico-2025-a-2026" target="_blank" rel="noopener noreferrer">Índice SHF 2025–2026</a>. No sustituye comparables por inmueble.</p>
       <button type="button" className="pi-secondary" disabled={inventoryBusy} onClick={()=>void loadEasyBroker()}>{inventoryBusy?'Consultando inventario…':'Consultar EasyBroker →'}</button>
       {inventoryMessage&&<p className="pi-feedback" role="status">{inventoryMessage}</p>}
       {inventory.length>0&&<div className="pi-inventory-list">{inventory.slice(0,12).map(item=><article key={item.id}>
@@ -134,7 +134,7 @@ export default function PropertyIntelligenceDemo({draft}:Props){
      <div className="pi-connector-card">
       <strong>HAZYA AI · análisis contextual</strong>
       <p>Un modelo externo interpretará los datos proporcionados. El CMA matemático permanece separado y la IA no crea precios ni comparables.</p>
-      <label className="pi-ai-consent"><input type="checkbox" checked={aiConsent} onChange={e=>setAiConsent(e.target.checked)}/> Autorizo enviar a la IA sólo ciudad, características, montos y comparables. No se envían dirección exacta ni archivos.</label>
+      <label className="pi-ai-consent"><input type="checkbox" checked={aiConsent} onChange={e=>setAiConsent(e.target.checked)}/> Autorizo enviar a la IA título, ciudad, características, montos y comparables. No se envía el campo dirección ni archivos. Revisa el título para evitar datos personales.</label>
       <button type="button" className="pi-run" disabled={aiBusy} onClick={()=>void analyzeWithRealAI()}>{aiBusy?'Consultando IA…':'Solicitar análisis con IA real →'}</button>
       {aiMessage&&<p className="pi-feedback" role="status">{aiMessage}</p>}
      </div>
