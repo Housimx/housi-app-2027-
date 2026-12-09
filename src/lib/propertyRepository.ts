@@ -69,7 +69,7 @@ export async function savePropertyIntel(propertyId:string,input:IntelligenceInpu
  const payload=valid.map(c=>({
   property_id:propertyId,owner_id:userId,label:c.label.slice(0,160).trim(),
   source_label:c.source.slice(0,300).trim(),
-  source_kind:c.source.toLowerCase().includes('easybroker')?'provider_listing':'user_provided',
+  source_kind:'user_provided', // A typed source name is NOT verified provider provenance.
   price_mxn:c.priceMxn,area_sqm:c.areaSqm,observed_on:new Date().toISOString().slice(0,10)
  }))
  const {error:compsError}=await supabase.from('property_comparables').upsert(payload,{
