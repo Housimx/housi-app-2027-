@@ -1,8 +1,8 @@
--- HAZYA STAGING SCHEMA PROPOSAL — NOT APPLIED
--- Only for a NEW, dedicated HAZYA Supabase project after confirming organization,
--- possible cost, RLS checks and Supabase Auth. Never run in HOUSI Creative Brain.
--- Apply alongside 0001_core.sql; that original file creates properties and contacts.
--- Use the Supabase CLI migration generator when a dedicated staging project exists.
+-- HAZYA STAGING SCHEMA — applied ONLY in dedicated HAZYA project vkjsvsyuzcxvxuzfvffv.
+-- Supabase migration: 20261209082417_hazya_staging_profiles_property_intelligence_rls_quotas.
+-- Read-only repository snapshot of the deployed schema; DO NOT apply again blindly.
+-- A separate composite FK index was applied by migration hazya_property_details_composite_fk_index.
+-- NEVER run on HOUSI Creative Brain.
 begin;
 
 -- Property-owner integrity: prevents a user from linking their detail or
