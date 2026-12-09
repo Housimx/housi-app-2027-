@@ -121,10 +121,10 @@ create policy property_details_delete on public.property_details for delete to a
 create policy property_comparables_read on public.property_comparables for select to authenticated
   using (owner_id = (select auth.uid()));
 create policy property_comparables_create on public.property_comparables for insert to authenticated
-  with check (owner_id = (select auth.uid()));
+  with check (owner_id = (select auth.uid()) and source_kind = 'user_provided');
 create policy property_comparables_update on public.property_comparables for update to authenticated
   using (owner_id = (select auth.uid()))
-  with check (owner_id = (select auth.uid()));
+  with check (owner_id = (select auth.uid()) and source_kind = 'user_provided');
 create policy property_comparables_delete on public.property_comparables for delete to authenticated
   using (owner_id = (select auth.uid()));
 
