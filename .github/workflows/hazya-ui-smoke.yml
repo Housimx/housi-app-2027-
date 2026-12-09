@@ -1,0 +1,33 @@
+name: HAZYA UI smoke
+on:
+  push:
+    branches:
+      - feature/hazya-command-foundation-2026-12-07
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  browser:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm install --no-audit --no-fund
+      - run: npm run build
+      - name: Install pinned Playwright test-only browser
+        run: |
+          npm install --no-save --no-audit --no-fund playwright@1.64.1
+          npx playwright install --with-deps --only-shell chromium
+      - name: Run browser smoke on local preview, not production
+        run: node tests/ui-smoke.mjs
+      - name: Save mobile screenshot for QA
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: hazya-ui-mobile-smoke
+          path: screenshots/
+          if-no-files-found: ignore
+          retention-days: 7

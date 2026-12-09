@@ -1,5 +1,7 @@
--- HOUSI App 2027: reviewed-in-repository draft, NOT applied to any database.
--- Apply only to a new, dedicated Supabase project after security review.
+-- HAZYA Broker OS: source SQL for initial authenticated property/contact tables.
+-- Applied only to dedicated HAZYA staging project vkjsvsyuzcxvxuzfvffv on 2026-12-09.
+-- Supabase migration: 20261209082410_hazya_base_properties_contacts_rls.
+-- Never apply to the separate HOUSI Creative Brain project.
 create extension if not exists pgcrypto;
 
 create table if not exists public.properties (

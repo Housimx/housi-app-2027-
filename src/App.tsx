@@ -2,30 +2,48 @@ import { useEffect, useState, type FormEvent } from 'react'
 import type { Session } from '@supabase/supabase-js'
 import { configured, supabase } from './lib/supabase'
 import './shell.css'
+import HazyaCommand from './components/HazyaCommand'
+import SmartIntake from './components/SmartIntake'
+import PropertyIntelligenceDemo from './components/PropertyIntelligenceDemo'
+import type { SmartPropertyDraft } from './lib/smartIntake'
+import DailyFocus from './components/DailyFocus'
+import { Client360, Property360 } from './components/Record360'
+import './intelligence.css'
+import ClubHOUSI from './components/ClubHOUSI'
+import WorkspaceExplorer from './components/WorkspaceExplorer'
+import GlobalTools from './components/GlobalTools'
+import type { WorkspaceId } from './lib/workspaceCatalog'
 
 type Property = { id: string; title: string; city: string; price_mxn: number; created_at: string }
 type Contact = { id: string; full_name: string; phone: string | null; email: string | null; created_at: string }
 type ModuleId = 'home'|'properties'|'contacts'|'pipeline'|'tasks'|'matching'|'ai'|'marketing'|'documents'|'reports'|'academy'|'community'|'settings'
 type Module = { id: ModuleId; name: string; icon: string; group: string; description: string; features: string[]; phase: string }
 const modules: Module[] = [
-  { id:'home',name:'HOUSI Hoy',icon:'⌂',group:'Operación',description:'Tu centro de mando: pendientes, clientes, propiedades y siguientes acciones.',features:['Indicadores de actividad','Seguimientos prioritarios','Acciones rápidas','Resumen de oportunidades'],phase:'Estructura' },
-  { id:'properties',name:'Propiedades',icon:'▦',group:'Operación',description:'Inventario centralizado de propiedades.',features:['Alta y consulta de propiedades','Galería y fichas','Estados de comercialización','Importación y exportación'],phase:'Base disponible' },
-  { id:'contacts',name:'Clientes',icon:'♙',group:'Operación',description:'Organiza compradores, propietarios, arrendatarios y prospectos.',features:['Alta y consulta de contactos','Perfil de búsqueda','Historial de interacción','Etiquetas y origen'],phase:'Base disponible' },
-  { id:'pipeline',name:'Oportunidades',icon:'◫',group:'Operación',description:'Visualiza cada negociación desde el primer contacto hasta el cierre.',features:['Embudo comercial','Etapas personalizadas','Valor de operación','Motivos de pérdida'],phase:'Estructura' },
-  { id:'tasks',name:'Agenda y tareas',icon:'◷',group:'Operación',description:'Recordatorios, visitas y seguimiento comercial.',features:['Tareas por fecha','Agenda de visitas','Recordatorios','Prioridades'],phase:'Estructura' },
-  { id:'matching',name:'Matching IA',icon:'◇',group:'Inteligencia artificial',description:'Cruza necesidades de clientes con propiedades disponibles.',features:['Coincidencias explicadas','Filtros de búsqueda','Recomendaciones revisables','Alertas de nuevas coincidencias'],phase:'Estructura' },
-  { id:'ai',name:'Asistente IA',icon:'✳',group:'Inteligencia artificial',description:'Copiloto inmobiliario para convertir información en acciones.',features:['Asistencia sobre propiedades','Resumen de clientes','Sugerencias de seguimiento','Historial de solicitudes'],phase:'Estructura' },
-  { id:'marketing',name:'Estudio comercial',icon:'▤',group:'Inteligencia artificial',description:'Convierte una propiedad en materiales comerciales.',features:['Descripciones inmobiliarias','Textos para redes','Mensajes para WhatsApp','Campañas y fichas'],phase:'Estructura' },
-  { id:'documents',name:'Documentos',icon:'▧',group:'Herramientas',description:'Organiza archivos y prepara revisiones asistidas.',features:['Biblioteca documental','Plantillas','Resúmenes asistidos','Control de versiones'],phase:'Estructura' },
-  { id:'reports',name:'Reportes',icon:'▥',group:'Herramientas',description:'Mide tu operación con indicadores verificables.',features:['Actividad comercial','Conversión de prospectos','Inventario por estado','Exportación de resultados'],phase:'Estructura' },
-  { id:'academy',name:'HOUSI Academy',icon:'◈',group:'Ecosistema HOUSI',description:'Acceso futuro a capacitación, recursos y procesos.',features:['Cursos','Biblioteca de recursos','Rutas de aprendizaje','Certificaciones'],phase:'Estructura' },
-  { id:'community',name:'Comunidad HOUSI',icon:'◎',group:'Ecosistema HOUSI',description:'Red profesional y herramientas de colaboración.',features:['Directorio profesional','Alianzas','Beneficios','Oportunidades compartidas'],phase:'Estructura' },
-  { id:'settings',name:'Configuración',icon:'⚙',group:'Cuenta',description:'Gestiona preferencias y seguridad de tu espacio.',features:['Perfil profesional','Preferencias','Plan y consumo IA','Seguridad y privacidad'],phase:'Estructura' }
+  { id:'home',name:'HAZYA Command',icon:'⌂',group:'Operación',description:'El centro de operaciones inmobiliario: una solicitud, un plan y el siguiente paso.',features:['Indicadores de actividad','Seguimientos prioritarios','Acciones rápidas','Resumen de oportunidades'],phase:'BETA' },
+  { id:'properties',name:'Propiedades',icon:'▦',group:'Operación',description:'Inventario centralizado de propiedades.',features:['Alta y consulta (BETA)','Smart Intake por texto (BETA)','Property 360 con datos básicos (BETA)','Galería e importación (COMING SOON)'],phase:'BETA' },
+  { id:'contacts',name:'Clientes',icon:'♙',group:'Operación',description:'Organiza compradores, propietarios, arrendatarios y prospectos.',features:['Alta y consulta (BETA)','Client 360 básico (BETA)','Perfil de búsqueda (COMING SOON)','Historial de conversación (COMING SOON)'],phase:'BETA' },
+  { id:'pipeline',name:'Oportunidades',icon:'◫',group:'Operación',description:'Visualiza cada negociación desde el primer contacto hasta el cierre.',features:['Embudo comercial','Etapas personalizadas','Valor de operación','Motivos de pérdida'],phase:'DEMO' },
+  { id:'tasks',name:'Agenda y tareas',icon:'◷',group:'Operación',description:'Recordatorios, visitas y seguimiento comercial.',features:['Tareas por fecha','Agenda de visitas','Recordatorios','Prioridades'],phase:'DEMO' },
+  { id:'matching',name:'Matching IA',icon:'◇',group:'Inteligencia artificial',description:'Cruza necesidades de clientes con propiedades disponibles.',features:['Coincidencias explicadas','Filtros de búsqueda','Recomendaciones revisables','Alertas de nuevas coincidencias'],phase:'DEMO' },
+  { id:'ai',name:'HAZYA Intelligence',icon:'✳',group:'Inteligencia artificial',description:'Copiloto inmobiliario para convertir información en acciones.',features:['Asistencia sobre propiedades','Resumen de clientes','Sugerencias de seguimiento','Historial de solicitudes'],phase:'DEMO' },
+  { id:'marketing',name:'Marketing Studio',icon:'▤',group:'Inteligencia artificial',description:'Convierte una propiedad en materiales comerciales.',features:['Descripciones inmobiliarias','Textos para redes','Mensajes para WhatsApp','Campañas y fichas'],phase:'DEMO' },
+  { id:'documents',name:'Documentos',icon:'▧',group:'Herramientas',description:'Organiza archivos y prepara revisiones asistidas.',features:['Biblioteca documental','Plantillas','Resúmenes asistidos','Control de versiones'],phase:'DEMO' },
+  { id:'reports',name:'Reportes',icon:'▥',group:'Herramientas',description:'Mide tu operación con indicadores verificables.',features:['Actividad comercial','Conversión de prospectos','Inventario por estado','Exportación de resultados'],phase:'DEMO' },
+  { id:'academy',name:'HOUSI Academy',icon:'◈',group:'Ecosistema HOUSI',description:'Acceso futuro a capacitación, recursos y procesos.',features:['Cursos','Biblioteca de recursos','Rutas de aprendizaje','Certificaciones'],phase:'DEMO' },
+  { id:'community',name:'Club HOUSI',icon:'◎',group:'Ecosistema HOUSI',description:'Red profesional y herramientas de colaboración.',features:['Directorio profesional','Alianzas','Beneficios','Oportunidades compartidas'],phase:'DEMO' },
+  { id:'settings',name:'Configuración',icon:'⚙',group:'Cuenta',description:'Gestiona preferencias y seguridad de tu espacio.',features:['Perfil profesional','Preferencias','Plan y consumo IA','Seguridad y privacidad'],phase:'DEMO' }
 ]
-const groups = [...new Set(modules.map(m => m.group))]
+const areas: { label: string; icon: string; ids: ModuleId[] }[] = [
+  {label:'Inicio',icon:'⌂',ids:['home']},
+  {label:'Operaciones',icon:'▦',ids:['properties','contacts','pipeline','tasks','documents']},
+  {label:'HAZYA IA',icon:'✳',ids:['ai','matching','marketing','reports']},
+  {label:'Club HOUSI',icon:'◎',ids:['community','academy']},
+  {label:'Más',icon:'⚙',ids:['settings']}
+]
 export default function App() {
   const [section,setSection] = useState<ModuleId>('home')
   const [sidebar,setSidebar] = useState(false)
+  const [expanded,setExpanded] = useState('Operaciones')
   const [session,setSession] = useState<Session|null>(null)
   const [loading,setLoading] = useState(true)
   const [email,setEmail] = useState('')
@@ -39,6 +57,8 @@ export default function App() {
   const [fullName,setFullName] = useState('')
   const [phone,setPhone] = useState('')
   const [contactEmail,setContactEmail] = useState('')
+  const [analysisDraft,setAnalysisDraft] = useState<SmartPropertyDraft|null>(null)
+  const [analysisPropertyId,setAnalysisPropertyId] = useState<string|null>(null)
   useEffect(() => {
     if (!supabase) {setLoading(false);return}
     supabase.auth.getSession().then(({data,error})=>{setSession(data.session);setLoading(false);if(error)setMessage(error.message)})
@@ -72,30 +92,85 @@ export default function App() {
     if(error){setMessage(error.message);return}
     setFullName('');setPhone('');setContactEmail('');setMessage('Contacto guardado');await refresh()
   }
+  function startIntelligence(draft:SmartPropertyDraft,propertyId:string|null=null){
+    setAnalysisPropertyId(propertyId)
+    setAnalysisDraft({...draft})
+    requestAnimationFrame(()=>document.getElementById('property-intelligence')?.scrollIntoView({behavior:'smooth',block:'start'}))
+  }
+  function analyzeSaved(property:Property){
+    startIntelligence({
+      sourceText:property.title,title:property.title,city:property.city,priceMxn:property.price_mxn,
+      propertyType:null,bedrooms:null,bathrooms:null,areaSqm:null,notes:[],missing:[]
+    },property.id)
+  }
   const active=modules.find(m=>m.id===section)!
-  const navigate=(id:ModuleId)=>{setSection(id);setSidebar(false);setMessage('')}
+  const navigate=(id:ModuleId)=>{setSection(id);setExpanded(areas.find(a=>a.ids.includes(id))?.label||'');setSidebar(false);setMessage('')}
   const operational=Boolean(configured&&session)
   return <div className="app-frame">
     <aside className={'app-sidebar '+(sidebar?'is-open':'')}>
-      <div className="brand"><div className="brand-mark">H</div><div><strong>HOUSI</strong><small>BROKER OS · 2027</small></div></div>
+      <div className="brand"><div className="brand-mark">H</div><div><strong>HAZYA</strong><small>BROKER OS · POWERED BY HOUSI</small></div></div>
       <div className="workspace"><span>ESPACIO DE TRABAJO</span><strong>{session?.user.email?.split('@')[0]||'Vista de arquitectura'}</strong><small>{operational?'Sesión conectada':'Entorno sin conectar'}</small></div>
-      <nav aria-label="Navegación principal">{groups.map(group=><div className="nav-group" key={group}><p>{group}</p>{modules.filter(m=>m.group===group).map(m=><button type="button" key={m.id} className={'nav-item '+(section===m.id?'selected':'')} onClick={()=>navigate(m.id)}><span aria-hidden="true" className="nav-icon">{m.icon}</span><span>{m.name}</span>{m.phase==='Base disponible'&&<i aria-label="Base implementada">•</i>}</button>)}</div>)}</nav>
-      <div className="sidebar-foot">HOUSI no motiva. HOUSI estructura.<small>Esqueleto de producto · v0.2</small></div>
+      <nav aria-label="Navegación principal">{areas.map(area=><div className="nav-group" key={area.label}>
+        {area.ids.length===1 ? <button type="button" className={'nav-item '+(area.ids.includes(section)?'selected':'')} onClick={()=>navigate(area.ids[0])}><span className="nav-icon" aria-hidden="true">{area.icon}</span>{area.label}</button> :
+          <><button type="button" className={'nav-area '+(area.ids.includes(section)?'is-current':'')} aria-expanded={expanded===area.label} onClick={()=>setExpanded(expanded===area.label?'':area.label)}><span className="nav-icon" aria-hidden="true">{area.icon}</span>{area.label}<span className="nav-area-arrow" aria-hidden="true">{expanded===area.label?'−':'+'}</span></button>
+          {(expanded===area.label||area.ids.includes(section))&&area.ids.map(id=>{const m=modules.find(x=>x.id===id)!;return <button type="button" key={m.id} className={'nav-item nav-child '+(section===m.id?'selected':'')} onClick={()=>navigate(m.id)}><span className="nav-icon" aria-hidden="true">{m.icon}</span><span>{m.name}</span>{m.phase==='BETA'&&<i aria-label="Beta">•</i>}</button>})}</>}
+      </div>)}</nav>
+      <div className="sidebar-foot">IA para ejecutar. HOUSI para colaborar.<small>Base funcional + módulos por fases</small></div>
     </aside>
     {sidebar&&<button className="backdrop" aria-label="Cerrar menú" onClick={()=>setSidebar(false)}/>}
     <div className="app-main">
-      <header className="app-topbar"><button className="mobile-menu" onClick={()=>setSidebar(!sidebar)} aria-label="Abrir menú">☰</button><div className="crumb">HOUSI APP <span>/</span> {active.name}</div><div className="top-actions"><span className="env-pill">PREVIEW · NO PUBLICADA</span>{session&&<button className="text-button" onClick={()=>void supabase?.auth.signOut()}>Salir</button>}</div></header>
+      <header className="app-topbar"><button className="mobile-menu" onClick={()=>setSidebar(!sidebar)} aria-label="Abrir menú">☰</button><div className="crumb">HAZYA BROKER OS <span>/</span> {active.name}</div><div className="top-actions"><GlobalTools properties={operational?properties:[]} contacts={operational?contacts:[]} onNavigate={navigate}/><span className="env-pill">DESARROLLO · SIN LANZAR</span>{session&&<button className="text-button" onClick={()=>void supabase?.auth.signOut()}>Salir</button>}</div></header>
       <div className="app-content">
-        <div className="page-heading"><div><div className="overline">{active.group.toUpperCase()}</div><h1>{active.name}</h1><p>{active.description}</p></div><span className={'status '+(active.phase==='Base disponible'?'status-progress':'')}>{active.phase}</span></div>
-        {!configured&&<div className="notice"><strong>Vista estructural sin conexión.</strong> Puedes explorar todos los módulos. Para guardar datos reales será necesario configurar una base de datos de desarrollo independiente.</div>}
+        <div className="page-heading"><div><div className="overline">{active.group.toUpperCase()}</div><h1>{active.name}</h1><p>{active.description}</p></div><span className={'status '+(active.phase==='BETA'?'status-progress':'')}>{active.phase}</span></div>
+        {!configured&&<div className="notice"><strong>Vista de arquitectura sin conexión.</strong> Puedes explorar todos los módulos. Para guardar datos reales será necesario configurar una base de datos de desarrollo independiente.</div>}
         {configured&&!session&&!loading&&<div className="auth-panel"><h2>Acceso de asesores</h2><p>Inicia sesión para usar los módulos básicos de propiedades y clientes.</p><form onSubmit={login}><label>Correo<input required type="email" value={email} onChange={e=>setEmail(e.target.value)}/></label><label>Contraseña<input required type="password" value={password} onChange={e=>setPassword(e.target.value)}/></label><button className="primary">Entrar</button></form></div>}
         {loading&&<p>Verificando sesión…</p>}
         {message&&<div role="status" className="notice">{message}</div>}
-        {section==='home'?<><div className="stat-grid"><div className="stat-card"><small>Propiedades</small><strong>{operational?properties.length:'—'}</strong><span>{operational?'En tu inventario':'Por conectar'}</span></div><div className="stat-card"><small>Clientes</small><strong>{operational?contacts.length:'—'}</strong><span>{operational?'Contactos registrados':'Por conectar'}</span></div><div className="stat-card"><small>Oportunidades</small><strong>—</strong><span>Módulo planeado</span></div><div className="stat-card"><small>Seguimientos</small><strong>—</strong><span>Módulo planeado</span></div></div><div className="section-label"><h2>Tu espacio de trabajo</h2><p>Mapa de herramientas del sistema</p></div><div className="module-grid">{modules.filter(m=>!['home','settings'].includes(m.id)).map(m=><button key={m.id} className="module-card" onClick={()=>navigate(m.id)}><span className="module-symbol">{m.icon}</span><strong>{m.name}</strong><small>{m.description}</small><span className="module-link">Explorar módulo →</span></button>)}</div></>:
-        section==='properties'&&operational?<div className="content-columns"><form className="form-card" onSubmit={addProperty}><h2>Agregar propiedad</h2><label>Nombre o título<input required maxLength={160} value={title} onChange={e=>setTitle(e.target.value)}/></label><label>Ciudad<input required maxLength={120} value={city} onChange={e=>setCity(e.target.value)}/></label><label>Precio MXN<input required type="number" min="0" step="0.01" value={price} onChange={e=>setPrice(e.target.value)}/></label><button className="primary">Guardar propiedad</button></form><div className="data-card"><h2>Inventario <span>{properties.length}</span></h2>{properties.length?properties.map(p=><div className="data-row" key={p.id}><strong>{p.title}</strong><span>{p.city} · {p.price_mxn.toLocaleString('es-MX',{style:'currency',currency:'MXN'})}</span></div>):<p>No hay propiedades registradas.</p>}</div></div>:
-        section==='contacts'&&operational?<div className="content-columns"><form className="form-card" onSubmit={addContact}><h2>Agregar cliente</h2><label>Nombre<input required maxLength={160} value={fullName} onChange={e=>setFullName(e.target.value)}/></label><label>Teléfono<input maxLength={30} value={phone} onChange={e=>setPhone(e.target.value)}/></label><label>Correo<input type="email" maxLength={254} value={contactEmail} onChange={e=>setContactEmail(e.target.value)}/></label><button className="primary">Guardar cliente</button></form><div className="data-card"><h2>Contactos <span>{contacts.length}</span></h2>{contacts.length?contacts.map(c=><div className="data-row" key={c.id}><strong>{c.full_name}</strong><span>{c.phone||c.email||'Sin información adicional'}</span></div>):<p>No hay contactos registrados.</p>}</div></div>:
+        {section==='home'?<>
+          <HazyaCommand propertyCount={operational?properties.length:null} contactCount={operational?contacts.length:null} onNavigate={navigate}/>
+          <DailyFocus properties={properties} contacts={contacts} connected={operational} onNavigate={navigate}/>
+          <div className="hazya-home-prompt">
+            <div><strong>Un cliente → una acción → un negocio.</strong><p>Comienza registrando inventario y contactos. Las demás áreas se integrarán por etapas, con permisos y controles.</p></div>
+            <button type="button" className="primary" onClick={()=>navigate('properties')}>Registrar propiedad →</button>
+          </div>
+          <details className="module-directory"><summary>Explorar biblioteca de módulos <span>Ver todas las herramientas ↘</span></summary>
+            <div className="module-grid">{modules.filter(m=>!['home','settings'].includes(m.id)).map(m=><button key={m.id} className="module-card" onClick={()=>navigate(m.id)}><span className="module-symbol">{m.icon}</span><strong>{m.name}</strong><small>{m.description}</small><span className="module-link">{m.phase} · Abrir módulo →</span></button>)}</div>
+          </details>
+        </>:
+        section==='properties'?<>
+          <SmartIntake isConnected={operational}
+            onApplyDraft={draft=>{setTitle(draft.title);setCity(draft.city);setPrice(draft.priceMxn===null?'':String(draft.priceMxn));setMessage('Borrador trasladado al formulario. Confirma o corrige los datos antes de guardar.')}}
+            onAnalyzeDraft={draft=>startIntelligence(draft)}/>
+          <PropertyIntelligenceDemo draft={analysisDraft} propertyId={analysisPropertyId}/>
+          {operational?<div className="content-columns">
+            <form className="form-card" onSubmit={addProperty}>
+              <h2>Confirmar alta de propiedad</h2>
+              <label>Nombre o título<input required maxLength={160} value={title} onChange={e=>setTitle(e.target.value)}/></label>
+              <label>Ciudad<input required maxLength={120} value={city} onChange={e=>setCity(e.target.value)}/></label>
+              <label>Precio MXN<input required type="number" min="0" step="0.01" value={price} onChange={e=>setPrice(e.target.value)}/></label>
+              <button className="primary">Guardar propiedad (requiere confirmación)</button>
+              <small>La base actual sólo guarda título, ciudad y precio. Los demás datos del borrador aún no se guardan.</small>
+            </form>
+            <div className="data-card"><h2>Mi inventario <span>{properties.length}</span></h2>
+              {properties.length?properties.map(p=><div className="data-row" key={p.id}>
+                <strong>{p.title}</strong><span>{p.city} · {p.price_mxn.toLocaleString('es-MX',{style:'currency',currency:'MXN'})}</span>
+                <Property360 property={p} onAnalyze={analyzeSaved}/>
+              </div>):<p>No hay propiedades registradas.</p>}
+            </div>
+          </div>:<div className="notice">Smart Intake funciona en modo demostrativo. Para guardar una propiedad, inicia sesión en un entorno con base de datos autorizada.</div>}
+        </>:
+        section==='contacts'?operational?<div className="content-columns"><form className="form-card" onSubmit={addContact}><h2>Agregar cliente</h2><label>Nombre<input required maxLength={160} value={fullName} onChange={e=>setFullName(e.target.value)}/></label><label>Teléfono<input maxLength={30} value={phone} onChange={e=>setPhone(e.target.value)}/></label><label>Correo<input type="email" maxLength={254} value={contactEmail} onChange={e=>setContactEmail(e.target.value)}/></label><button className="primary">Guardar cliente</button></form><div className="data-card"><h2>Contactos <span>{contacts.length}</span></h2>{contacts.length?contacts.map(c=><div className="data-row" key={c.id}><strong>{c.full_name}</strong><span>{c.phone||c.email||'Sin información adicional'}</span><Client360 contact={c}/></div>):<p>No hay contactos registrados.</p>}</div></div>:<div className="notice">Inicia sesión en un entorno autorizado para consultar y administrar los contactos. Client 360 utilizará únicamente los datos registrados.</div>:
+        (section==='community'||section==='academy')?<ClubHOUSI key={section} initialTab={section==='academy'?'academy':'resumen'}/>:
+        (['pipeline','tasks','matching','ai','marketing','documents','reports','settings'] as ModuleId[]).includes(section)?<WorkspaceExplorer key={section} section={section as WorkspaceId} onNavigate={navigate}/>:
         <div className="placeholder-layout"><section className="feature-panel"><div className="feature-icon">{active.icon}</div><h2>{active.name}</h2><p>{active.description}</p><div className="planned-label">FUNCIONALIDADES CONTEMPLADAS</div><div className="feature-list">{active.features.map(f=><div key={f}><span>○</span>{f}</div>)}</div><div className="module-footnote">Esta sección es parte del esqueleto navegable. Sus funciones aún no están implementadas.</div></section><aside className="roadmap-card"><h3>Estado del módulo</h3><div className="timeline-step done"><b>1</b><span>Definición del módulo</span></div><div className="timeline-step"><b>2</b><span>Diseño de datos y flujos</span></div><div className="timeline-step"><b>3</b><span>Implementación funcional</span></div><div className="timeline-step"><b>4</b><span>Pruebas y validación</span></div><p>Sin datos ficticios presentados como reales.</p></aside></div>}
       </div>
     </div>
+    <nav className="mobile-bottom-nav" aria-label="Accesos principales">{[
+      {label:'Inicio',id:'home' as ModuleId,icon:'⌂'},
+      {label:'Operar',id:'properties' as ModuleId,icon:'▦'},
+      {label:'HAZYA IA',id:'ai' as ModuleId,icon:'✳'},
+      {label:'Club',id:'community' as ModuleId,icon:'◎'},
+      {label:'Más',id:'settings' as ModuleId,icon:'⚙'}
+    ].map(item=><button type="button" key={item.id} className={areas.find(a=>a.ids.includes(item.id))?.ids.includes(section)?'selected':''} onClick={()=>navigate(item.id)}><span aria-hidden="true">{item.icon}</span><small>{item.label}</small></button>)}</nav>
   </div>
 }
