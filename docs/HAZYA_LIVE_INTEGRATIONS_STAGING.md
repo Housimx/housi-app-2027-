@@ -8,6 +8,17 @@
 - `supabase/functions/hazya-property-intelligence/index.ts`: función independiente que valida usuario, reduce datos, consulta un proveedor de IA y/o inventario EasyBroker.
 - `tests/connected-property-intelligence.test.mjs`: revisiones de seguridad y acceso.
 
+
+## Actualización de seguridad · 9 dic 2026
+
+- **Cuotas antes de proveedor:** 4 ejecuciones de IA y 12 consultas EasyBroker por usuario por día UTC. La función reserva cada uso mediante un INSERT en `public.hazya_api_usage` con clave compuesta única. Dos solicitudes concurrentes no comparten el mismo cupo.
+- **Falla segura:** si la tabla de uso no existe o hay error de permisos, HAZYA rechaza la operación. El coste externo no se genera.
+- **Acceso a inventario:** `HAZYA_INVENTORY_USER_IDS` es una lista independiente de `HAZYA_TEST_USER_IDS`. Una clave compartida de EasyBroker nunca da acceso a todo el Club.
+- **Esquema listo para revisar:** `supabase/schema_drafts/hazya_staging_v1.sql` prepara `broker_profiles`, `property_details`, `property_comparables` y `hazya_api_usage` con RLS, más vínculos de propiedad que impiden adjuntar comparables de otro usuario.
+- **NO desplegado:** el SQL es un borrador para el proyecto nuevo HAZYA; no es una migración ejecutada. Generar la migración oficial con Supabase CLI después de seleccionar el proyecto correcto y validar el aislamiento entre dos usuarios.
+- **Límite comercial:** las cuotas controlan número de peticiones, **no** representan un tope monetario garantizado. Configurar límites de gasto, alertas, costos por token y control del proveedor antes de invitar asesores.
+- **Origen de comparables:** EasyBroker sólo da precios publicados por la organización. No equivalen a cierres, y agregar una ficha no la vuelve un comparable válido sin revisión de similitud, fecha, zona y características.
+
 ## Bloqueo: NO usar HOUSI Creative Brain
 La cuenta Supabase conectada sólo mostró un proyecto existente: **HOUSI Creative Brain**. Es un proyecto distinto, no es el backend de HAZYA. No se ha desplegado ninguna función ni hecho DDL sobre ese proyecto.
 
@@ -21,6 +32,7 @@ Configurar en el servidor, nunca en un archivo de frontend ni en Git:
 - `EASYBROKER_MODE`: `staging` sólo para pruebas ficticias EasyBroker; producción no requiere esta variable.
 - `HAZYA_ALLOWED_ORIGINS`: orígenes exactos separados por coma (staging HAZYA, localhost). Nunca `*`.
 - `HAZYA_TEST_USER_IDS`: UUID de usuarios de prueba separados por coma. Si queda vacío, el backend rechaza todas las solicitudes.
+- `HAZYA_INVENTORY_USER_IDS`: UUID de **usuarios de la misma organización** cuya clave EasyBroker se configuró. Si queda vacío, nunca expone el inventario.
 - `SUPABASE_URL` y `SUPABASE_ANON_KEY`: los proporciona el proyecto Supabase que aloje la función.
 
 En Vite, sólo pueden exponerse `VITE_SUPABASE_URL` y `VITE_SUPABASE_ANON_KEY` / publishable key. Nunca API keys externas ni `service_role`.
