@@ -1,6 +1,6 @@
-# HAZYA Property Intelligence — conexiones reales · staging (NO desplegado)
+# HAZYA Property Intelligence — Supabase staging independiente (creado)
 
-**Estado:** backend y frontend preparados, **no activados**. Última revisión: 9 de diciembre de 2026.
+**Estado:** proyecto Supabase HAZYA creado, seis tablas RLS instaladas y Edge Function desplegada con JWT obligatorio. **IA real aún bloqueada hasta configurar credenciales y usuarios de prueba.** Última revisión: 9 de diciembre de 2026.
 
 ## Property 360 persistente (base de pruebas)
 
@@ -31,9 +31,9 @@
 - **Origen de comparables:** EasyBroker sólo da precios publicados por la organización. No equivalen a cierres, y agregar una ficha no la vuelve un comparable válido sin revisión de similitud, fecha, zona y características.
 
 ## Bloqueo: NO usar HOUSI Creative Brain
-La cuenta Supabase conectada sólo mostró un proyecto existente: **HOUSI Creative Brain**. Es un proyecto distinto, no es el backend de HAZYA. No se ha desplegado ninguna función ni hecho DDL sobre ese proyecto.
+El proyecto **HAZYA Broker OS** ya existe con ref `vkjsvsyuzcxvxuzfvffv` dentro de la organización Housi Mexico, y está `ACTIVE_HEALTHY`. Las tablas y la función se desplegaron **únicamente allí**. El proyecto HOUSI Creative Brain no se modificó.
 
-Para pruebas reales, elegir / crear un proyecto Supabase **exclusivo HAZYA**. La creación de un proyecto puede implicar cargos; confirmar organización y costo antes de crearlo. No copiar datos personales de HOUSI como semilla.
+Costo cotizado de creación: **USD $0 mensuales para este nuevo proyecto** (no incluye costos por consumo externo). No se copiaron datos personales de HOUSI.
 
 ## Variables de entorno para la función (Supabase secrets)
 Configurar en el servidor, nunca en un archivo de frontend ni en Git:
@@ -49,10 +49,10 @@ Configurar en el servidor, nunca en un archivo de frontend ni en Git:
 En Vite, sólo pueden exponerse `VITE_SUPABASE_URL` y `VITE_SUPABASE_ANON_KEY` / publishable key. Nunca API keys externas ni `service_role`.
 
 ## Activación por orden
-1. Elegir proyecto Supabase HAZYA, comprobar RLS y autenticación con dos usuarios de prueba.
+1. **COMPLETADO:** proyecto exclusivo HAZYA creado y RLS instalado; **PENDIENTE:** comprobar aislamiento con dos usuarios de prueba.
 2. Configurar secretos, límites de facturación y `HAZYA_TEST_USER_IDS`.
 3. Implementar cuotas persistentes por usuario antes de ampliar acceso (pendiente).
-4. Desplegar la función `hazya-property-intelligence` **solamente** en HAZYA, con `verify_jwt=true`.
+4. **COMPLETADO:** función `hazya-property-intelligence` desplegada sólo en HAZYA con `verify_jwt=true`, pero sin permisos de prueba ni claves de IA.
 5. Vincular el staging Vite/Netlify al mismo proyecto HAZYA; **no** usar ni sobrescribir el sitio de preventa.
 6. Probar en Android: sesión, error sin conexión, importación permitida, consentimiento, respuesta de IA real, valores faltantes, exportación del reporte.
 7. Verificar que otro usuario no puede acceder al inventario de terceros. Para multi-tenant, cada cuenta necesita credenciales aisladas; la clave compartida de EasyBroker sólo se acepta en staging para el único equipo autorizado.
@@ -73,10 +73,10 @@ La SHF ofrece el Índice de Precios de la Vivienda; se enlaza en la UI como cons
 - Supabase Edge Auth: https://supabase.com/docs/guides/functions/auth-headers
 
 ## Lo que todavía NO funciona
-- Ningún proveedor tiene clave configurada en un backend dedicado.
+- Todavía no se configuraron claves externas de OpenAI ni EasyBroker en el backend HAZYA.
 - No hay verificación independiente de valores de listings ni consulta de ventas cerradas.
 - No hay cuota persistente de tokens/solicitudes ni facturación separada de HAZYA.
-- No se despliega ni publica a usuarios reales.
+- La función protegida está desplegada, pero la aplicación web aún no está publicada como staging y ningún usuario está autorizado.
 - El reporte sigue basado en la información capturada y sólo agrega el análisis externo cuando efectivamente se recibe.
 
 **No considerar esto una conexión real hasta que se demuestre el end-to-end con un proyecto HAZYA y cuentas autorizadas.**
