@@ -10,7 +10,6 @@
  * Before wider beta: durable per-user rate limits, paid-usage quotas, audit logs,
  * per-tenant EasyBroker credential vault and privacy review are required.
  */
-import { createClient } from 'npm:@supabase/supabase-js@2.49.0'
 
 type JsonRecord = Record<string, unknown>
 const json = (body:unknown,status=200,headers:Record<string,string>={}) =>
@@ -149,11 +148,21 @@ Deno.serve(async(req:Request)=>{
  const sbUrl=Deno.env.get('SUPABASE_URL')||''
  const pubKey=Deno.env.get('SUPABASE_ANON_KEY')||''
  if(!sbUrl||!pubKey)return json({error:'BACKEND_NOT_CONFIGURED'},503,cors)
- const client=createClient(sbUrl,pubKey,{auth:{persistSession:false}})
- const {data:{user},error}=await client.auth.getUser(jwt)
- if(error||!user||user.is_anonymous)return json({error:'AUTH_INVALID'},401,cors)
+ // Verify the bearer directly against this project's Supabase Auth service.
+ // An API key is NOT treated as a user's identity.
+ let user:JsonRecord
+ try{
+  const auth=await fetch(sbUrl+'/auth/v1/user',{method:'GET',headers:{
+    'Authorization':'Bearer '+jwt,'apikey':pubKey,'Accept':'application/json'
+   },signal:AbortSignal.timeout(6000)})
+  if(!auth.ok)return json({error:'AUTH_INVALID'},401,cors)
+  user=object(await auth.json())
+ }catch{return json({error:'AUTH_UNAVAILABLE'},503,cors)}
+ const userId=string(user.id,100)
+ if(!/^[0-9a-fA-F-]{36}$/.test(userId)||user.is_anonymous===true)
+  return json({error:'AUTH_INVALID'},401,cors)
  const allowed=(Deno.env.get('HAZYA_TEST_USER_IDS')||'').split(',').map(x=>x.trim()).filter(Boolean)
- if(!allowed.includes(user.id))return json({error:'STAGING_ACCESS_ONLY',detail:'Función reservada para cuentas de prueba autorizadas.'},403,cors)
+ if(!allowed.includes(userId))return json({error:'STAGING_ACCESS_ONLY',detail:'Función reservada para cuentas de prueba autorizadas.'},403,cors)
  if(Number(req.headers.get('content-length')||0)>14000)return json({error:'PAYLOAD_TOO_LARGE'},413,cors)
  let body:JsonRecord
  try{
