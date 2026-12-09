@@ -14,9 +14,9 @@ test('Proposed schema is explicitly HAZYA-only and never auto-deployed',()=>{
 
 test('All four new tables are RLS-protected and owner-bound',()=>{
  for(const table of ['broker_profiles','property_details','property_comparables','hazya_api_usage']){
-  assert.match(sql,new RegExp('create table if not exists public\\\\.'+table,'i'))
-  assert.match(sql,new RegExp('alter table public\\\\.'+table+' enable row level security','i'))
-  assert.match(sql,new RegExp('revoke all on public\\\\.'+table+' from anon','i'))
+  assert.match(sql,new RegExp('create table if not exists public\\.'+table,'i'))
+  assert.match(sql,new RegExp('alter table public\\.'+table+' enable row level security','i'))
+  assert.match(sql,new RegExp('revoke all on public\\.'+table+' from anon','i'))
  }
  assert.match(sql,/details_match_owned_property foreign key\(property_id, owner_id\)/)
  assert.match(sql,/comparables_match_owned_property foreign key\(property_id, owner_id\)/)
