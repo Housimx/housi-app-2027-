@@ -1,6 +1,7 @@
 import {useEffect,useRef,useState} from 'react'
 import type {SmartPropertyDraft} from '../lib/smartIntake'
 import {buildPropertyIntelligence,demoInput,emptyInput,type IntelligenceInput,type IntelligenceResult} from '../lib/propertyIntelligence'
+import {runConnectedAI,importEasyBrokerInventory,type RemoteIntelligence,type InventoryListing} from '../lib/remoteIntelligence'
 import '../property-intelligence.css'
 
 type Props={draft:SmartPropertyDraft|null}
@@ -27,6 +28,13 @@ export default function PropertyIntelligenceDemo({draft}:Props){
  const [result,setResult]=useState<IntelligenceResult|null>(null)
  const [step,setStep]=useState(0)
  const [busy,setBusy]=useState(false)
+ const [aiConsent,setAiConsent]=useState(false)
+ const [aiBusy,setAiBusy]=useState(false)
+ const [aiReport,setAiReport]=useState<RemoteIntelligence|null>(null)
+ const [aiMessage,setAiMessage]=useState('')
+ const [inventoryBusy,setInventoryBusy]=useState(false)
+ const [inventoryMessage,setInventoryMessage]=useState('')
+ const [inventory,setInventory]=useState<InventoryListing[]>([])
  const runId=useRef(0)
  useEffect(()=>{if(!draft)return;setInput(transformDraft(draft));setOpen(true);setDemo(false);setResult(null);setStep(0)},[draft])
  useEffect(()=>()=>{runId.current++},[])
@@ -34,8 +42,8 @@ export default function PropertyIntelligenceDemo({draft}:Props){
  function patchComparable(i:number,key:'priceMxn'|'areaSqm'|'source',value:number|string|null){
   setInput(v=>({...v,comparables:v.comparables.map((c,j)=>j===i?{...c,[key]:value}:c)}));setResult(null)
  }
- function loadSample(){runId.current++;setBusy(false);setDemo(true);setInput(demoInput());setResult(null);setStep(0);setOpen(true)}
- function clear(){runId.current++;setBusy(false);setDemo(false);setInput(emptyInput());setResult(null);setStep(0)}
+ function loadSample(){runId.current++;setBusy(false);setDemo(true);setInput(demoInput());setResult(null);setStep(0);setOpen(true);setAiReport(null);setAiMessage('');setInventoryMessage('')}
+ function clear(){runId.current++;setBusy(false);setDemo(false);setInput(emptyInput());setResult(null);setStep(0);setAiReport(null);setAiMessage('');setInventory([]);setInventoryMessage('')}
  async function run(){
   if(busy)return
   const id=++runId.current
@@ -48,6 +56,39 @@ export default function PropertyIntelligenceDemo({draft}:Props){
    setStep(n)
   }
   setResult(buildPropertyIntelligence(snapshot,wasDemo));setBusy(false)
+ }
+ async function analyzeWithRealAI(){
+   if(!aiConsent){setAiMessage('Autoriza primero el envío al proveedor de IA.');return}
+   setAiBusy(true);setAiMessage('');setAiReport(null)
+   try{
+    const report=await runConnectedAI(input)
+    if(!report.connected||report.mode!=='ai')throw new Error('Respuesta inesperada del servidor.')
+    setAiReport(report)
+    setResult(buildPropertyIntelligence(input,demo))
+   }catch(e){setAiMessage(e instanceof Error?e.message:'No fue posible conectar con la IA.')}
+   finally{setAiBusy(false)}
+ }
+ async function loadEasyBroker(){
+   setInventoryBusy(true);setInventoryMessage('');setInventory([])
+   try{
+    const data=await importEasyBrokerInventory()
+    setInventory(data.items)
+    setInventoryMessage(data.isDemo?'Inventario de prueba de EasyBroker. No representa el mercado real.':data.warning)
+   }catch(e){setInventoryMessage(e instanceof Error?e.message:'No se pudo consultar el inventario.')}
+   finally{setInventoryBusy(false)}
+ }
+ function addInventoryListing(item:InventoryListing){
+   if(item.currency!=='MXN'||item.askingPrice===null||item.areaSqm===null||item.areaSqm<=0){
+    setInventoryMessage('Para comparar se necesitan precio y superficie confirmados en MXN.')
+    return
+   }
+   const ident='easybroker-'+item.id
+   if(input.comparables.some(c=>c.id===ident)){setInventoryMessage('Esta ficha ya se agregó al análisis.');return}
+   const source='EasyBroker · '+item.id+' · consultado '+item.fetchedAt.slice(0,10)+(item.publicUrl?' · '+item.publicUrl:'')
+   setInput(v=>({...v,comparables:[...v.comparables,{id:ident,label:item.title,
+     priceMxn:item.askingPrice,areaSqm:item.areaSqm,source}]}))
+   setResult(null);setAiReport(null)
+   setInventoryMessage('Ficha agregada como precio publicado, no venta cerrada. Valida similitud y vigencia.')
  }
  const metrics=result?.metrics||[]
  return <section className="pi-wrapper" id="property-intelligence">
@@ -77,6 +118,35 @@ export default function PropertyIntelligenceDemo({draft}:Props){
     </div>)}
     <button type="button" className="pi-ghost" onClick={()=>setInput(v=>({...v,comparables:[...v.comparables,{id:String(v.comparables.length+1),label:'Comparable '+(v.comparables.length+1),priceMxn:null,areaSqm:null,source:''}]}))}>＋ Agregar comparable</button>
    </div>
+   <section className="pi-connectors" aria-label="Conexiones de datos e inteligencia artificial">
+    <div className="pi-connector-heading"><div><span className="pi-kicker">HAZYA CONNECTORS · STAGING</span><h3>Fuentes verificables e IA conectada</h3><p>Estas funciones requieren un servidor HAZYA independiente, una cuenta de prueba y claves privadas. No se conectan al proyecto HOUSI.</p></div><span className="pi-demo-label">REQUIERE CONFIGURACIÓN</span></div>
+    <div className="pi-connector-grid">
+     <div className="pi-connector-card">
+      <strong>EasyBroker · inventario autorizado</strong>
+      <p>Consulta los anuncios de la cuenta conectada. Son precios publicados, no operaciones cerradas ni comparables verificados independientemente.</p>
+      <button type="button" className="pi-secondary" disabled={inventoryBusy} onClick={()=>void loadEasyBroker()}>{inventoryBusy?'Consultando inventario…':'Consultar EasyBroker →'}</button>
+      {inventoryMessage&&<p className="pi-feedback" role="status">{inventoryMessage}</p>}
+      {inventory.length>0&&<div className="pi-inventory-list">{inventory.slice(0,12).map(item=><article key={item.id}>
+       <div><b>{item.title}</b><small>{item.city||'Zona sin confirmar'} · {money(item.askingPrice)} · {item.areaSqm===null?'m² por confirmar':item.areaSqm+' m²'} · {item.currency} {item.isDemo?'· DATOS FICTICIOS':''}</small></div>
+       <button type="button" onClick={()=>addInventoryListing(item)}>Agregar oferta →</button>
+      </article>)}</div>}
+     </div>
+     <div className="pi-connector-card">
+      <strong>HAZYA AI · análisis contextual</strong>
+      <p>Un modelo externo interpretará los datos proporcionados. El CMA matemático permanece separado y la IA no crea precios ni comparables.</p>
+      <label className="pi-ai-consent"><input type="checkbox" checked={aiConsent} onChange={e=>setAiConsent(e.target.checked)}/> Autorizo enviar a la IA sólo ciudad, características, montos y comparables. No se envían dirección exacta ni archivos.</label>
+      <button type="button" className="pi-run" disabled={aiBusy} onClick={()=>void analyzeWithRealAI()}>{aiBusy?'Consultando IA…':'Solicitar análisis con IA real →'}</button>
+      {aiMessage&&<p className="pi-feedback" role="status">{aiMessage}</p>}
+     </div>
+    </div>
+    {aiReport&&<section className="pi-ai-output" aria-label="Informe generado con proveedor de IA">
+      <div className="pi-connector-heading"><div><span className="pi-kicker">IA EXTERNA · RESPUESTA REAL</span><h3>Interpretación del caso</h3></div><small>{aiReport.model} · {aiReport.generatedAt.slice(0,10)}</small></div>
+      <p>{aiReport.analysis.executive_summary}</p>
+      <div className="pi-two-col"><div><h4>Precio y negociación</h4><p>{aiReport.analysis.pricing_interpretation}</p><p>{aiReport.analysis.negotiation_arguments.join(' · ')}</p></div><div><h4>Inversión</h4><p>{aiReport.analysis.investment_interpretation}</p></div></div>
+      <div className="pi-two-col"><div><h4>Riesgos y faltantes</h4><ul>{[...aiReport.analysis.risks,...aiReport.analysis.location_data_gaps].map((x,i)=><li key={i}>{x}</li>)}</ul></div><div><h4>Acciones comerciales</h4><ol>{aiReport.analysis.commercial_actions.map((x,i)=><li key={i}>{x}</li>)}</ol></div></div>
+      <div className="pi-decision"><span>NEXT BEST ACTION</span><h4>{aiReport.analysis.next_best_action}</h4><p>{aiReport.analysis.evidence_limitations}</p></div>
+    </section>}
+   </section>
    <div className="pi-process-head"><div><b>HAZYA Command · Property Manager</b><small>{busy?'Coordinando etapas de ejemplo…':step===7?'Siete especialistas recorridos · simulación':'Listo para preparar el expediente'}</small></div><button className="pi-run" disabled={busy} type="button" onClick={()=>void run()}>{busy?'Analizando (demo)…':'Generar expediente →'}</button></div>
    <div className="pi-agents" aria-live="polite">{specialists.map((a,i)=><div className={'pi-agent '+(i<step?'done':i===step&&busy?'active':'')} key={a.name}>
     <span className="pi-agent-num">{i<step?'✓':String(i+1).padStart(2,'0')}</span><div><strong>{a.name}</strong><small>{a.role}</small></div><span className="pi-agent-status">{i<step?'Simulado':i===step&&busy?'Procesando…':'Pendiente'}</span></div>)}</div>
@@ -96,13 +166,13 @@ export default function PropertyIntelligenceDemo({draft}:Props){
     {metrics.length>0&&<div className="pi-score-grid">{metrics.map(m=><div className="pi-score-row" key={m.label}><div><strong>{m.label}</strong><small>{m.score}/100</small></div><div className="pi-track"><i style={{width:m.score+'%'}}/></div></div>)}</div>}
     <div className="pi-two-col"><div><h4>Información a validar</h4>{result.missing.length?<ul>{result.missing.map(x=><li key={x}>{x}</li>)}</ul>:<p>Los campos solicitados están completos, pero todavía faltan verificaciones externas.</p>}</div><div><h4>Descripción de lanzamiento</h4><p>{result.copy}</p><button className="pi-ghost" onClick={()=>navigator.clipboard?.writeText(result.copy)} type="button">Copiar texto</button></div></div>
     <div className="pi-report-cta"><div><b>Owner Report · 6 páginas</b><p>Resumen, ficha, CMA, inversión/zona, estrategia y recomendaciones. Incluye advertencias y fuentes faltantes.</p></div><button type="button" className="pi-run" onClick={()=>window.print()}>Imprimir / Guardar como PDF ↗</button></div>
-    <OwnerPrintable input={input} report={result}/>
+    <OwnerPrintable input={input} report={result} ai={aiReport}/>
    </section>}
   </div>}
  </section>
 }
 
-function OwnerPrintable({input,report}:{input:IntelligenceInput;report:IntelligenceResult}){
+function OwnerPrintable({input,report,ai}:{input:IntelligenceInput;report:IntelligenceResult;ai:RemoteIntelligence|null}){
  const note=report.demo?'DOCUMENTO DEMOSTRATIVO — TODOS LOS DATOS SON FICTICIOS':'ANÁLISIS PRELIMINAR — DATOS APORTADOS SIN VALIDACIÓN EXTERNA'
  return <div className="pi-print">
   <section className="pi-sheet"><header>HAZYA · BROKER OS <span>01 / 06</span></header><div className="pi-sheet-hero"><small>PROPERTY INTELLIGENCE PACK</small><h1>{report.title}</h1><p>{report.city||'Ubicación no confirmada'}</p><span>{note}</span></div><h2>Expediente para el propietario</h2><p>Un análisis comercial orientativo que reúne datos de propiedad, evidencia aportada, perspectivas de especialistas y recomendaciones revisables.</p><div className="pi-sheet-foot">HAZYA prepara. El broker valida y decide.</div></section>
@@ -110,6 +180,6 @@ function OwnerPrintable({input,report}:{input:IntelligenceInput;report:Intellige
   <section className="pi-sheet"><header>PRICING & CMA <span>03 / 06</span></header><h2>Comparables y precio</h2><div className="pi-print-kpi"><div><span>Precio/m² anunciado</span><b>{money(report.askingPerSqm)}</b></div><div><span>Mediana comparable/m²</span><b>{money(report.compMedianPerSqm)}</b></div></div><table><thead><tr><th>Referencia</th><th>Precio</th><th>Superficie</th><th>Fuente</th></tr></thead><tbody>{input.comparables.map(c=><tr key={c.id}><td>{c.label}</td><td>{money(c.priceMxn)}</td><td>{c.areaSqm??'N/D'} m²</td><td>{c.source||'Sin fuente'}</td></tr>)}</tbody></table><p>Rango mecánico por precio/m² aportado: {report.cmaRangeMxn?money(report.cmaRangeMxn[0])+' – '+money(report.cmaRangeMxn[1]):'No disponible'}.</p><p className="pi-note">{report.methodology}</p></section>
   <section className="pi-sheet"><header>INVESTMENT & LOCATION <span>04 / 06</span></header><h2>Rentabilidad y ubicación</h2><div className="pi-print-kpi"><div><span>Renta mensual declarada</span><b>{money(input.monthlyRentMxn)}</b></div><div><span>Rendimiento bruto</span><b>{percent(report.grossYieldPct)}</b></div></div><h3>Qué falta para un análisis de inversión real</h3><p>Vacancia, mantenimiento, impuestos, adquisición, costos de cierre, financiamiento, administración y rentas comparables verificables.</p><h3>Inteligencia de ubicación</h3><p>Servicios, transporte, colegios, riesgos y desarrollos requieren datos geográficos públicos o conectores autorizados. En esta demo no se afirman datos de la colonia.</p><p className="pi-note">Una rentabilidad bruta no equivale a ROI neto, cap rate neto ni promesa de ingresos.</p></section>
   <section className="pi-sheet"><header>GO-TO-MARKET <span>05 / 06</span></header><h2>Estrategia comercial</h2><h3>Mensaje inicial para anuncio</h3><p>{report.copy}</p><h3>Validaciones antes de invertir</h3><ol><li>Comprobar autorización de comercialización.</li><li>Verificar documentación, fotos y características.</li><li>Comparar precio con evidencia ajustada a condición y fecha.</li><li>Definir buyer persona y métricas reales antes de campañas.</li></ol>{report.metrics.length>0&&<><h3>HAZYA Score · ejemplo ficticio</h3>{report.metrics.map(m=><div className="pi-print-bar" key={m.label}><span>{m.label}</span><i><b style={{width:m.score+'%'}}/></i><strong>{m.score}</strong></div>)}</>}</section>
-  <section className="pi-sheet"><header>RECOMMENDATION <span>06 / 06</span></header><h2>Decisión recomendada</h2><div className="pi-print-decision">{report.recommendation}</div><h3>Datos y fuentes pendientes</h3>{report.missing.length?<ul>{report.missing.map(s=><li key={s}>{s}</li>)}</ul>:<p>Validar datos con fuentes independientes antes de tomar decisiones.</p>}<h3>Próximo paso del broker</h3><p>Revisar este borrador con el propietario, solicitar soportes y convertir las observaciones en un plan comercial documentado.</p><p className="pi-note">Este documento es una opinión comercial orientativa y NO sustituye avalúo certificado, estudio de mercado validado, asesoría financiera o revisión jurídica. No usa información de mercado en vivo. {note}.</p><div className="pi-sheet-foot">HAZYA BROKER OS · Inteligencia para decidir · Broker responsable de la decisión</div></section>
+  <section className="pi-sheet"><header>RECOMMENDATION <span>06 / 06</span></header><h2>Decisión recomendada</h2><div className="pi-print-decision">{report.recommendation}</div><h3>Datos y fuentes pendientes</h3>{report.missing.length?<ul>{report.missing.map(s=><li key={s}>{s}</li>)}</ul>:<p>Validar datos con fuentes independientes antes de tomar decisiones.</p>}<h3>Próximo paso del broker</h3><p>Revisar este borrador con el propietario, solicitar soportes y convertir las observaciones en un plan comercial documentado.</p>{ai&&<><h3>Interpretación de IA externa</h3><p>{ai.analysis.executive_summary}</p><p>{ai.analysis.next_best_action}</p></>}<p className="pi-note">Este documento es una opinión comercial orientativa y NO sustituye avalúo certificado, estudio de mercado validado, asesoría financiera o revisión jurídica. No usa información de mercado en vivo. {note}.</p><div className="pi-sheet-foot">HAZYA BROKER OS · Inteligencia para decidir · Broker responsable de la decisión</div></section>
  </div>
 }
