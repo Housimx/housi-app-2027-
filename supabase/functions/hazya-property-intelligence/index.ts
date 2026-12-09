@@ -3,11 +3,12 @@
  * DEPLOY ONLY TO A DEDICATED HAZYA SUPABASE PROJECT. Never to HOUSI Creative Brain.
  *
  * Secrets (server-side only): OPENAI_API_KEY, OPENAI_MODEL (optional),
- * EASYBROKER_API_KEY (optional), HAZYA_ALLOWED_ORIGINS, HAZYA_TEST_USER_IDS.
+ * EASYBROKER_API_KEY (optional), HAZYA_ALLOWED_ORIGINS, HAZYA_TEST_USER_IDS,
+ * HAZYA_INVENTORY_USER_IDS (separate allowlist for one source organization).
  *
  * Security: verified Supabase user, explicit test allowlist, fixed outbound hosts,
- * bounded request size and output, no user-provided URLs fetched, no database writes.
- * Before wider beta: durable per-user rate limits, paid-usage quotas, audit logs,
+ * bounded request size and output, authenticated RLS quota-slot writes only.
+ * Before wider beta: monetary caps, independent audit logs,
  * per-tenant EasyBroker credential vault and privacy review are required.
  */
 
@@ -100,6 +101,42 @@ async function runAI(payload:unknown){
  }finally{clearTimeout(timeout)}
 }
 
+type QuotaResult={ok:true}|{ok:false;status:number;error:string;detail:string}
+async function reserveDailyQuota(kind:'ai'|'inventory',jwt:string,userId:string,
+  baseUrl:string,publicKey:string):Promise<QuotaResult>{
+  // Unique database slots are the authority. Never trust in-memory counters or IPs.
+  const day=new Date().toISOString().slice(0,10)
+  const limit=kind==='ai'?4:12
+  for(let slot=1;slot<=limit;slot++){
+    let response:Response
+    try{
+      response=await fetch(baseUrl+'/rest/v1/hazya_api_usage',{
+        method:'POST',
+        headers:{
+          'Authorization':'Bearer '+jwt,
+          'apikey':publicKey,
+          'Content-Type':'application/json',
+          'Prefer':'return=minimal'
+        },
+        body:JSON.stringify({user_id:userId,feature:kind,day_utc:day,slot}),
+        signal:AbortSignal.timeout(4000)
+      })
+    }catch{
+      return {ok:false,status:503,error:'QUOTA_UNAVAILABLE',
+        detail:'No se pudo validar la cuota diaria. No se ejecutó la acción.'}
+    }
+    if(response.status===201||response.status===204)return {ok:true}
+    // A different request already reserved this slot; try the next one.
+    if(response.status===409)continue
+    return {ok:false,status:503,error:'QUOTA_SCHEMA_REQUIRED',
+      detail:'El servidor HAZYA no tiene configuradas las cuotas de uso seguras.'}
+  }
+  return {ok:false,status:429,error:'DAILY_QUOTA_EXCEEDED',
+    detail:kind==='ai'
+      ?'Límite de 4 análisis IA por usuario y día UTC alcanzado.'
+      :'Límite de 12 consultas de inventario por usuario y día UTC alcanzado.'}
+}
+
 async function easybrokerInventory(){
  const key=Deno.env.get('EASYBROKER_API_KEY')||''
  if(!key)return {status:503,body:{error:'SOURCE_NOT_CONNECTED',detail:'EasyBroker requiere una API Key de cuenta autorizada configurada únicamente en el servidor HAZYA.'}}
@@ -175,10 +212,24 @@ Deno.serve(async(req:Request)=>{
   inventoryConfigured:Boolean(Deno.env.get('EASYBROKER_API_KEY')),staging:true},200,cors)
  if(mode==='ai'){
   if(body.confirmSendToAI!==true)return json({error:'CONSENT_REQUIRED',detail:'El usuario debe autorizar el envío a un proveedor externo.'},403,cors)
+  if(!Deno.env.get('OPENAI_API_KEY'))return json({error:'AI_NOT_CONFIGURED',
+    detail:'Configurar la clave privada de IA en el servidor HAZYA.'},503,cors)
+  const quota=await reserveDailyQuota('ai',jwt,userId,sbUrl,pubKey)
+  if(!quota.ok)return json({error:quota.error,detail:quota.detail},quota.status,cors)
   const r=await runAI(body.property)
   return json(r.body,r.status,cors)
  }
  if(mode==='inventory'){
+  // A single organization key must never expose its private inventory
+  // to every HAZYA tester. Dedicated allowlist, independent of AI testers.
+  const inventoryAllowed=(Deno.env.get('HAZYA_INVENTORY_USER_IDS')||'')
+    .split(',').map(x=>x.trim()).filter(Boolean)
+  if(!inventoryAllowed.includes(userId))return json({error:'INVENTORY_PERMISSION_REQUIRED',
+    detail:'Esta cuenta no tiene acceso al inventario de la organización.'},403,cors)
+  if(!Deno.env.get('EASYBROKER_API_KEY'))return json({error:'SOURCE_NOT_CONNECTED',
+    detail:'Configurar API Key del propietario autorizado en el servidor HAZYA.'},503,cors)
+  const quota=await reserveDailyQuota('inventory',jwt,userId,sbUrl,pubKey)
+  if(!quota.ok)return json({error:quota.error,detail:quota.detail},quota.status,cors)
   const r=await easybrokerInventory()
   return json(r.body,r.status,cors)
  }
