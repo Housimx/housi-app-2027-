@@ -2,6 +2,17 @@
 
 **Estado:** backend y frontend preparados, **no activados**. Última revisión: 9 de diciembre de 2026.
 
+## Property 360 persistente (base de pruebas)
+
+- `src/lib/propertyRepository.ts` guarda/recupera detalles de una **propiedad ya registrada**, con sesión verificada y políticas RLS.
+- Al abrir una propiedad desde inventario, la vista Property Intelligence recuperará superficie, recámaras, baños, renta estimada, fotos declaradas, permisos y comparables, siempre que el esquema dedicado esté aplicado.
+- El botón **Guardar expediente** queda deshabilitado si no existe `propertyId`, si se trata del caso ficticio o mientras se está cargando.
+- Las propiedades nuevas siguen creándose con el formulario existente. **No** se crea otro CRUD.
+- `property_comparables` registra la fuente **declarada**, el valor de oferta y la fecha de captura. Es historial de referencia, no ventas cerradas ni fuentes validadas.
+- El campo de origen guardado desde frontend es siempre `user_provided`; un usuario no puede validar un proveedor escribiendo simplemente su nombre.
+- Si falta el esquema en staging, la interfaz mostrará un error controlado. No se intentó guardar en HOUSI Creative Brain.
+- **Pendiente:** prueba real con dos usuarios y permisos RLS, antes de invitar asesores.
+
 ## Dónde está el código
 - `src/components/PropertyIntelligenceDemo.tsx`: flujo visual que distingue simulación, oferta documentada e interpretación mediante IA.
 - `src/lib/remoteIntelligence.ts`: invocación del backend autenticado a través de `supabase.functions.invoke`.
