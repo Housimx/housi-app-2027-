@@ -49,6 +49,17 @@ try{
  assert.match(await page.locator('.pi-score').innerText(),/72\/100/)
  assert.equal(await page.locator('.pi-agent.done').count(),7)
  assert.equal(await page.locator('.pi-print .pi-sheet').count(),6)
+ // Secure connectors must explain missing dedicated staging credentials instead of failing silently.
+ await page.getByRole('button',{name:'Solicitar análisis con IA real'}).click()
+ assert.match(await page.locator('.pi-connectors').innerText(),/Autoriza primero/)
+ await page.locator('.pi-ai-consent input').check()
+ await page.getByRole('button',{name:'Solicitar análisis con IA real'}).click()
+ await page.locator('.pi-connectors .pi-feedback').first().waitFor()
+ assert.match(await page.locator('.pi-connectors').innerText(),/base independiente de HAZYA/)
+ await page.getByRole('button',{name:'Consultar EasyBroker'}).click()
+ assert.match(await page.locator('.pi-connectors').innerText(),/base independiente de HAZYA/)
+ await page.locator('.pi-connectors').screenshot({path:'screenshots/hazya-connectors-staging.png'})
+
  await page.locator('.pi-results').screenshot({path:'screenshots/hazya-property-intelligence-demo.png'})
  await page.setViewportSize({width:390,height:844})
  await page.waitForTimeout(350) // Mobile drawer off-canvas transition
