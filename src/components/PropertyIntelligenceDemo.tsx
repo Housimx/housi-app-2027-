@@ -2,9 +2,10 @@ import {useEffect,useRef,useState} from 'react'
 import type {SmartPropertyDraft} from '../lib/smartIntake'
 import {buildPropertyIntelligence,demoInput,emptyInput,type IntelligenceInput,type IntelligenceResult} from '../lib/propertyIntelligence'
 import {runConnectedAI,importEasyBrokerInventory,type RemoteIntelligence,type InventoryListing} from '../lib/remoteIntelligence'
+import {loadStoredPropertyIntel,savePropertyIntel} from '../lib/propertyRepository'
 import '../property-intelligence.css'
 
-type Props={draft:SmartPropertyDraft|null}
+type Props={draft:SmartPropertyDraft|null;propertyId?:string|null}
 const specialists=[
  {name:'Valuación / CMA',role:'Precios comparables'},
  {name:'Investment AI',role:'Rentabilidad bruta'},
@@ -21,8 +22,11 @@ function transformDraft(d:SmartPropertyDraft):IntelligenceInput{
  return {...emptyInput(),title:d.title,city:d.city,askingPriceMxn:d.priceMxn,
   bedrooms:d.bedrooms,bathrooms:d.bathrooms,areaSqm:d.areaSqm}
 }
-export default function PropertyIntelligenceDemo({draft}:Props){
+export default function PropertyIntelligenceDemo({draft,propertyId=null}:Props){
  const [open,setOpen]=useState(false)
+ const [storedMessage,setStoredMessage]=useState('')
+ const [storing,setStoring]=useState(false)
+ const [loadingStored,setLoadingStored]=useState(false)
  const [input,setInput]=useState<IntelligenceInput>(()=>emptyInput())
  const [demo,setDemo]=useState(false)
  const [result,setResult]=useState<IntelligenceResult|null>(null)
@@ -37,6 +41,41 @@ export default function PropertyIntelligenceDemo({draft}:Props){
  const [inventory,setInventory]=useState<InventoryListing[]>([])
  const runId=useRef(0)
  useEffect(()=>{if(!draft)return;setInput(transformDraft(draft));setOpen(true);setDemo(false);setResult(null);setStep(0)},[draft])
+ useEffect(()=>{
+  if(!propertyId)return
+  let alive=true
+  setStoredMessage('')
+  setLoadingStored(true)
+  void loadStoredPropertyIntel(propertyId).then(stored=>{
+    if(!alive)return
+    if(stored.details){
+      setInput(current=>({
+        ...current,areaSqm:stored.details?.area_sqm??current.areaSqm,
+        bedrooms:stored.details?.bedrooms??current.bedrooms,
+        bathrooms:stored.details?.bathrooms??current.bathrooms,
+        monthlyRentMxn:stored.details?.monthly_rent_estimate_mxn??current.monthlyRentMxn,
+        photosCount:stored.details?.photo_count??current.photosCount,
+        hasOwnerPermission:stored.details?.has_commercial_permission??false,
+        hasDocs:stored.details?.documentation_declared??false,
+        comparables:stored.comparables.length?stored.comparables:current.comparables
+      }))
+      setStoredMessage('Expediente recuperado de tu base HAZYA.')
+    }else{
+      setStoredMessage('Esta propiedad aún no tiene datos 360 guardados.')
+    }
+  }).catch(e=>{if(alive)setStoredMessage(e instanceof Error?e.message:'Error de lectura.')})
+   .finally(()=>{if(alive)setLoadingStored(false)})
+  return ()=>{alive=false}
+ },[propertyId,draft])
+ async function saveToHazya(){
+  if(!propertyId){setStoredMessage('Registra primero la propiedad en el inventario.');return}
+  setStoring(true);setStoredMessage('')
+  try{
+    const x=await savePropertyIntel(propertyId,input,demo)
+    setStoredMessage('Detalles guardados en tu expediente HAZYA. Comparables registrados: '+x.savedComparables+'.')
+  }catch(e){setStoredMessage(e instanceof Error?e.message:'No se pudo guardar.')}
+  finally{setStoring(false)}
+ }
  useEffect(()=>()=>{runId.current++},[])
  function patch<K extends keyof IntelligenceInput>(key:K,value:IntelligenceInput[K]){setInput(v=>({...v,[key]:value}));setResult(null)}
  function patchComparable(i:number,key:'priceMxn'|'areaSqm'|'source',value:number|string|null){
@@ -108,6 +147,9 @@ export default function PropertyIntelligenceDemo({draft}:Props){
     <label>Fotos disponibles<input type="number" min="0" step="1" value={input.photosCount??''} onChange={e=>patch('photosCount',number(e.target.value))} /></label>
    </div>
    <div className="pi-checks"><label><input type="checkbox" checked={input.hasOwnerPermission} onChange={e=>patch('hasOwnerPermission',e.target.checked)}/> Autorización comercial confirmada por el broker</label><label><input type="checkbox" checked={input.hasDocs} onChange={e=>patch('hasDocs',e.target.checked)}/> Documentación declarada como disponible</label></div>
+   <div className="pi-save-row"><div><strong>Expediente Property 360</strong><small>{propertyId?'Vinculado a una propiedad registrada. Sólo tú puedes ver o guardar sus datos.':'Para guardar, registra primero la propiedad en el inventario de HAZYA.'}</small></div>
+     <button type="button" className="pi-secondary" disabled={storing||loadingStored||demo||!propertyId} onClick={()=>void saveToHazya()}>{storing?'Guardando…':loadingStored?'Leyendo…':'Guardar expediente →'}</button></div>
+   {storedMessage&&<p className="pi-storage-feedback" role="status">{storedMessage}</p>}
    <div className="pi-comps">
     <div className="pi-comps-title"><strong>Comparables aportados</strong><span>Datos aportados o inventario autorizado; no son ventas cerradas</span></div>
     {input.comparables.map((c,i)=><div className="pi-comprow" key={c.id}>
