@@ -7,6 +7,7 @@ import SmartIntake from './components/SmartIntake'
 import PropertyIntelligenceDemo from './components/PropertyIntelligenceDemo'
 import type { SmartPropertyDraft } from './lib/smartIntake'
 import DailyFocus from './components/DailyFocus'
+import FollowUpCenter from './components/FollowUpCenter'
 import { Client360, Property360 } from './components/Record360'
 import './intelligence.css'
 import ClubHOUSI from './components/ClubHOUSI'
@@ -23,7 +24,7 @@ const modules: Module[] = [
   { id:'properties',name:'Propiedades',icon:'▦',group:'Operación',description:'Inventario centralizado de propiedades.',features:['Alta y consulta (BETA)','Smart Intake por texto (BETA)','Property 360 con datos básicos (BETA)','Galería e importación (COMING SOON)'],phase:'BETA' },
   { id:'contacts',name:'Clientes',icon:'♙',group:'Operación',description:'Organiza compradores, propietarios, arrendatarios y prospectos.',features:['Alta y consulta (BETA)','Client 360 básico (BETA)','Perfil de búsqueda (COMING SOON)','Historial de conversación (COMING SOON)'],phase:'BETA' },
   { id:'pipeline',name:'Oportunidades',icon:'◫',group:'Operación',description:'Visualiza cada negociación desde el primer contacto hasta el cierre.',features:['Embudo comercial','Etapas personalizadas','Valor de operación','Motivos de pérdida'],phase:'DEMO' },
-  { id:'tasks',name:'Agenda y tareas',icon:'◷',group:'Operación',description:'Recordatorios, visitas y seguimiento comercial.',features:['Tareas por fecha','Agenda de visitas','Recordatorios','Prioridades'],phase:'DEMO' },
+  { id:'tasks',name:'Agenda y tareas',icon:'◷',group:'Operación',description:'Seguimientos reales con tareas guardadas y borradores revisables.',features:['Tareas por fecha (BETA)','Crear y completar seguimiento (BETA)','Agenda de visitas (COMING SOON)'],phase:'BETA' },
   { id:'matching',name:'Matching IA',icon:'◇',group:'Inteligencia artificial',description:'Cruza necesidades de clientes con propiedades disponibles.',features:['Coincidencias explicadas','Filtros de búsqueda','Recomendaciones revisables','Alertas de nuevas coincidencias'],phase:'DEMO' },
   { id:'ai',name:'HAZYA Intelligence',icon:'✳',group:'Inteligencia artificial',description:'Copiloto inmobiliario para convertir información en acciones.',features:['Asistencia sobre propiedades','Resumen de clientes','Sugerencias de seguimiento','Historial de solicitudes'],phase:'DEMO' },
   { id:'marketing',name:'Marketing Studio',icon:'▤',group:'Inteligencia artificial',description:'Convierte una propiedad en materiales comerciales.',features:['Descripciones inmobiliarias','Textos para redes','Mensajes para WhatsApp','Campañas y fichas'],phase:'DEMO' },
@@ -51,6 +52,7 @@ export default function App() {
   const [message,setMessage] = useState('')
   const [properties,setProperties] = useState<Property[]>([])
   const [contacts,setContacts] = useState<Contact[]>([])
+  const [refreshKey,setRefreshKey] = useState(0)
   const [title,setTitle] = useState('')
   const [city,setCity] = useState('')
   const [price,setPrice] = useState('')
@@ -70,7 +72,7 @@ export default function App() {
     if(!supabase)return
     const [p,c]=await Promise.all([supabase.from('properties').select('id,title,city,price_mxn,created_at').order('created_at',{ascending:false}),supabase.from('contacts').select('id,full_name,phone,email,created_at').order('created_at',{ascending:false})])
     if(p.error||c.error){setMessage(p.error?.message||c.error?.message||'Error de consulta');return}
-    setProperties(p.data||[]);setContacts(c.data||[])
+    setProperties(p.data||[]);setContacts(c.data||[]);setRefreshKey(v=>v+1)
   }
   async function login(e:FormEvent<HTMLFormElement>){
     e.preventDefault();if(!supabase)return
@@ -149,7 +151,7 @@ export default function App() {
               <label>Ciudad<input required maxLength={120} value={city} onChange={e=>setCity(e.target.value)}/></label>
               <label>Precio MXN<input required type="number" min="0" step="0.01" value={price} onChange={e=>setPrice(e.target.value)}/></label>
               <button className="primary">Guardar propiedad (requiere confirmación)</button>
-              <small>La base actual sólo guarda título, ciudad y precio. Los demás datos del borrador aún no se guardan.</small>
+              <small>El alta guarda título, ciudad y precio. Después abre Property 360 para completar y guardar los detalles.</small>
             </form>
             <div className="data-card"><h2>Mi inventario <span>{properties.length}</span></h2>
               {properties.length?properties.map(p=><div className="data-row" key={p.id}>
@@ -159,7 +161,8 @@ export default function App() {
             </div>
           </div>:<div className="notice">Smart Intake funciona en modo demostrativo. Para guardar una propiedad, inicia sesión en un entorno con base de datos autorizada.</div>}
         </>:
-        section==='contacts'?operational?<div className="content-columns"><form className="form-card" onSubmit={addContact}><h2>Agregar cliente</h2><label>Nombre<input required maxLength={160} value={fullName} onChange={e=>setFullName(e.target.value)}/></label><label>Teléfono<input maxLength={30} value={phone} onChange={e=>setPhone(e.target.value)}/></label><label>Correo<input type="email" maxLength={254} value={contactEmail} onChange={e=>setContactEmail(e.target.value)}/></label><button className="primary">Guardar cliente</button></form><div className="data-card"><h2>Contactos <span>{contacts.length}</span></h2>{contacts.length?contacts.map(c=><div className="data-row" key={c.id}><strong>{c.full_name}</strong><span>{c.phone||c.email||'Sin información adicional'}</span><Client360 contact={c}/></div>):<p>No hay contactos registrados.</p>}</div></div>:<div className="notice">Inicia sesión en un entorno autorizado para consultar y administrar los contactos. Client 360 utilizará únicamente los datos registrados.</div>:
+        section==='contacts'?operational?<div className="content-columns"><form className="form-card" onSubmit={addContact}><h2>Agregar cliente</h2><label>Nombre<input required maxLength={160} value={fullName} onChange={e=>setFullName(e.target.value)}/></label><label>Teléfono<input maxLength={30} value={phone} onChange={e=>setPhone(e.target.value)}/></label><label>Correo<input type="email" maxLength={254} value={contactEmail} onChange={e=>setContactEmail(e.target.value)}/></label><button className="primary">Guardar cliente</button></form><div className="data-card"><h2>Contactos <span>{contacts.length}</span></h2>{contacts.length?contacts.map(c=><div className="data-row" key={c.id}><strong>{c.full_name}</strong><span>{c.phone||c.email||'Sin información adicional'}</span><Client360 contact={c}/></div>):<p>No hay contactos registrados.</p>}</div><FollowUpCenter contacts={contacts} userId={session?.user.id||null} refreshKey={refreshKey}/></div>:<div className="notice">Inicia sesión en un entorno autorizado para consultar y administrar los contactos. Client 360 utilizará únicamente los datos registrados.</div>:
+        section==='tasks'?<FollowUpCenter contacts={contacts} userId={session?.user.id||null} refreshKey={refreshKey}/>:
         (section==='community'||section==='academy')?<ClubHOUSI key={section} initialTab={section==='academy'?'academy':'resumen'}/>:
         (['pipeline','tasks','matching','ai','marketing','documents','reports','settings'] as ModuleId[]).includes(section)?<WorkspaceExplorer key={section} section={section as WorkspaceId} onNavigate={navigate}/>:
         <div className="placeholder-layout"><section className="feature-panel"><div className="feature-icon">{active.icon}</div><h2>{active.name}</h2><p>{active.description}</p><div className="planned-label">FUNCIONALIDADES CONTEMPLADAS</div><div className="feature-list">{active.features.map(f=><div key={f}><span>○</span>{f}</div>)}</div><div className="module-footnote">Esta sección es parte del esqueleto navegable. Sus funciones aún no están implementadas.</div></section><aside className="roadmap-card"><h3>Estado del módulo</h3><div className="timeline-step done"><b>1</b><span>Definición del módulo</span></div><div className="timeline-step"><b>2</b><span>Diseño de datos y flujos</span></div><div className="timeline-step"><b>3</b><span>Implementación funcional</span></div><div className="timeline-step"><b>4</b><span>Pruebas y validación</span></div><p>Sin datos ficticios presentados como reales.</p></aside></div>}
