@@ -15,11 +15,11 @@ Build an **AI-first system for brokers**: turn property information, clients, me
 **Definition of Done:** 2 independent synthetic-user E2E paths, zero cross-account data leakage, mobile 390x844 and desktop 1366x860 screenshots, green test/build/Edge checks, verified private staging URL, clear REAL-vs-DEMO labels, documented rollback. If a gate is untested, do not mark done.
 
 ## 2. Current verified starting point and constraints
-- Source: \`Housimx/housi-app-2027-\`, initial implementation branch \`feature/hazya-command-foundation-2026-12-07\`, existing draft PR #1 against main.
+- Source: `Housimx/housi-app-2027-`, initial implementation branch `feature/hazya-command-foundation-2026-12-07`, existing draft PR #1 against main.
 - Base stack: React 19 / TypeScript 5 / Vite 6 / Supabase JS. Existing tests via Node test runner, TypeScript build, Deno check, browser smoke with Playwright.
 - Existing modules include HAZYA Command, properties, Smart Intake, Property Intelligence, Client 360, Club HOUSI and registered follow-up tasks, but **do not assume that every UI section is live**.
-- Dedicated HAZYA Supabase is initialized with Auth and RLS. Existing Edge Function \`hazya-property-intelligence\` is protected by JWT; do not claim external AI is live before credentials, origin allowlist and test access are configured.
-- Separate Netlify staging \`hazya-broker-os-staging-2027\` has a protected deploy but is **not guaranteed to contain subsequent repo updates**. Existing Netlify \`hazya-broker-os\` is the presale landing and must not be changed.
+- Dedicated HAZYA Supabase is initialized with Auth and RLS. Existing Edge Function `hazya-property-intelligence` is protected by JWT; do not claim external AI is live before credentials, origin allowlist and test access are configured.
+- Separate Netlify staging `hazya-broker-os-staging-2027` has a protected deploy but is **not guaranteed to contain subsequent repo updates**. Existing Netlify `hazya-broker-os` is the presale landing and must not be changed.
 - Historical unit/build checks were passing on the feature branch; they are not substitutes for a real two-user E2E.
 - Public repo: do not commit credentials, real contacts, identity documents, unpublished financials or private business materials.
 - Existing README may include stale "no backend" language. When touching status docs, update with **verified** changes only; preserve source history.
@@ -29,7 +29,7 @@ Build an **AI-first system for brokers**: turn property information, clients, me
 ### Sprint 0 — Verify and stabilize (P0)
 - Clone the correct branch. Inventory all 13 top-level navigation areas and internal Club tabs; mark exactly what is real, simulated or broken.
 - Run npm install (existing lockfile if present), npm run build, npm test, and Deno check. Fix failures before adding new libraries.
-- Confirm \`followup_tasks\` migration and policies are applied to dedicated HAZYA only; never reuse Creative Brain.
+- Confirm `followup_tasks` migration and policies are applied to dedicated HAZYA only; never reuse Creative Brain.
 - Validate two-account login and end-to-end persistence; coordinate safe creation of synthetic test accounts and disable unapproved public signup. No real customer data.
 - Address broken routes, desktop/mobile interactions and error/empty/loading states. Add realistic, isolated test fixtures.
 
@@ -56,7 +56,7 @@ Prioritize maintained upstreams, inspect licenses and compatible current version
 | Source | Role | Decision gate |
 | --- | --- | --- |
 | https://github.com/openai/plugins/tree/main/plugins/build-web-apps | Official frontend-app-builder and frontend-testing-debugging skills | Use for design consistency and real browser inspection; install in Codex if available. |
-| https://github.com/openai/skills | Official skill-creator and installer | Reference skill structure; repository-local HAZYA skills live in \`.agents/skills\`. |
+| https://github.com/openai/skills | Official skill-creator and installer | Reference skill structure; repository-local HAZYA skills live in `.agents/skills`. |
 | https://github.com/shadcn-ui/ui | Accessible component patterns / design system | Adopt incrementally only if it improves current components; assess Tailwind/Radix dependency cost. |
 | https://github.com/TanStack/query | Async cache, mutation and data synchronization | Consider after existing Supabase fetches need cache/invalidation; don't introduce without tests. |
 | https://github.com/react-hook-form/react-hook-form | Form state and reliable field validation | Pair with Zod where complex Smart Intake forms justify it. |
@@ -65,8 +65,8 @@ Prioritize maintained upstreams, inspect licenses and compatible current version
 | https://github.com/supabase/supabase | Auth, PostgreSQL, RLS and Storage architecture | Use official docs, migrations, logs, staged rollouts and security reviews. |
 
 ## 5. Working method with Codex
-1. Open https://chatgpt.com/codex/ and sign in. Create/publish a Cloud environment for \`Housimx/housi-app-2027-\`, connect GitHub and select branch \`codex/hazya-engineering-foundation-2026-12-19\`. Confirm the environment can run Node 22, npm, Deno and Playwright.
-2. Read root \`AGENTS.md\` and the two repository skills \`$hazya-broker-flow\` and \`$hazya-release-qa\`. Start with Sprint 0, not all sprints at once.
+1. Open https://chatgpt.com/codex/ and sign in. Create/publish a Cloud environment for `Housimx/housi-app-2027-`, connect GitHub and select branch `codex/hazya-engineering-foundation-2026-12-19`. Confirm the environment can run Node 22, npm, Deno and Playwright.
+2. Read root `AGENTS.md` and the two repository skills `$hazya-broker-flow` and `$hazya-release-qa`. Start with Sprint 0, not all sprints at once.
 3. Use one focused task/PR per vertical slice with clear acceptance criteria. Run build/tests and inspect real private staging before calling it done.
 4. Propose only **staging preview** deploys, protect them from public traffic, and keep presale/production untouched. Request approvals for paid resources, live provider traffic, customer data, email/WhatsApp transmission and production promotion.
 
