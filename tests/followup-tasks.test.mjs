@@ -7,7 +7,7 @@ const tasks=read('src/components/FollowUpCenter.tsx')
 const sql=read('supabase/migrations/0003_followup_tasks.sql')
 test('Follow-ups are accessible from Clients and Tasks without removing original modules',()=>{
  assert.match(app,/section==='tasks'\?<FollowUpCenter/)
- assert.match(app,/FollowUpCenter contacts=\{contacts\}/)
+ assert.match(app,/FollowUpCenter key=\{session.*?contacts=\{contacts\}/)
  assert.match(app,/phase:'BETA'/)
 })
 test('Follow-up writes require an authenticated user and have a transparent draft',()=>{

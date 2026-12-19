@@ -1,4 +1,4 @@
-import { useEffect, useState, type FormEvent } from 'react'
+import { useEffect, useRef, useState, type FormEvent } from 'react'
 import type { Session } from '@supabase/supabase-js'
 import { configured, supabase } from './lib/supabase'
 import './shell.css'
@@ -47,6 +47,11 @@ export default function App() {
   const [expanded,setExpanded] = useState('Operaciones')
   const [session,setSession] = useState<Session|null>(null)
   const [loading,setLoading] = useState(true)
+  const [saving,setSaving] = useState(false)
+  const [signingIn,setSigningIn] = useState(false)
+  const [recordsLoading,setRecordsLoading] = useState(false)
+  const accountRef=useRef<string|null>(null)
+  const authEventRef=useRef(0)
   const [email,setEmail] = useState('')
   const [password,setPassword] = useState('')
   const [message,setMessage] = useState('')
@@ -63,36 +68,60 @@ export default function App() {
   const [analysisPropertyId,setAnalysisPropertyId] = useState<string|null>(null)
   useEffect(() => {
     if (!supabase) {setLoading(false);return}
-    supabase.auth.getSession().then(({data,error})=>{setSession(data.session);setLoading(false);if(error)setMessage(error.message)})
-    const {data:{subscription}}=supabase.auth.onAuthStateChange((_event,s)=>setSession(s))
-    return ()=>subscription.unsubscribe()
+    let live=true
+    const initialEvent=authEventRef.current
+    supabase.auth.getSession().then(({data,error})=>{if(live&&initialEvent===authEventRef.current){setSession(data.session);setLoading(false);if(error)setMessage('No se pudo comprobar la sesión. Intenta iniciar de nuevo.')}})
+    const {data:{subscription}}=supabase.auth.onAuthStateChange((_event,s)=>{
+      if(!live)return
+      authEventRef.current++
+      const changed=accountRef.current!==(s?.user.id||null)
+      accountRef.current=s?.user.id||null
+      setSession(s);setLoading(false)
+      if(changed){setProperties([]);setContacts([]);setAnalysisDraft(null);setAnalysisPropertyId(null);setTitle('');setCity('');setPrice('');setFullName('');setPhone('');setContactEmail('');setMessage('')}
+    })
+    return ()=>{live=false;subscription.unsubscribe()}
   },[])
-  useEffect(()=>{if(session){void refresh()}else{setProperties([]);setContacts([])}},[session?.user.id])
-  async function refresh(){
+  useEffect(()=>{if(session){accountRef.current=session.user.id;void refresh(session.user.id)}else{accountRef.current=null;setProperties([]);setContacts([])}},[session?.user.id])
+  async function refresh(userId:string){
     if(!supabase)return
-    const [p,c]=await Promise.all([supabase.from('properties').select('id,title,city,price_mxn,created_at').order('created_at',{ascending:false}),supabase.from('contacts').select('id,full_name,phone,email,created_at').order('created_at',{ascending:false})])
-    if(p.error||c.error){setMessage(p.error?.message||c.error?.message||'Error de consulta');return}
-    setProperties(p.data||[]);setContacts(c.data||[]);setRefreshKey(v=>v+1)
+    setRecordsLoading(true)
+    try{
+      const [p,c]=await Promise.all([supabase.from('properties').select('id,title,city,price_mxn,created_at').eq('owner_id',userId).order('created_at',{ascending:false}),supabase.from('contacts').select('id,full_name,phone,email,created_at').eq('owner_id',userId).order('created_at',{ascending:false})])
+      if(accountRef.current!==userId)return
+      if(p.error||c.error)throw new Error('Consulta fallida')
+      setProperties(p.data||[]);setContacts(c.data||[]);setRefreshKey(v=>v+1)
+    }catch{if(accountRef.current===userId)setMessage('No se pudieron cargar tus datos. Reintenta la consulta.')}
+    finally{if(accountRef.current===userId)setRecordsLoading(false)}
   }
   async function login(e:FormEvent<HTMLFormElement>){
     e.preventDefault();if(!supabase)return
-    setMessage('')
-    const {error}=await supabase.auth.signInWithPassword({email,password})
-    if(error)setMessage(error.message)
+    setMessage('');setSigningIn(true)
+    try{const {error}=await supabase.auth.signInWithPassword({email:email.trim(),password});if(error)setMessage('No se pudo iniciar sesión. Revisa tus credenciales o solicita acceso al administrador.')}
+    catch{setMessage('No se pudo conectar. Revisa tu conexión y vuelve a intentar.')}
+    finally{setSigningIn(false);setPassword('')}
   }
   async function addProperty(e:FormEvent<HTMLFormElement>){
     e.preventDefault();if(!supabase||!session)return
     const value=Number(price)
-    if(!Number.isFinite(value)||value<0){setMessage('Precio inválido');return}
-    const {error}=await supabase.from('properties').insert({owner_id:session.user.id,title:title.trim(),city:city.trim(),price_mxn:value})
-    if(error){setMessage(error.message);return}
-    setTitle('');setCity('');setPrice('');setMessage('Propiedad guardada');await refresh()
+    if(!price.trim()||!Number.isFinite(value)||value<=0||value>9999999999999||!title.trim()||!city.trim()){setMessage('Confirma título, ciudad y precio positivo.');return}
+    setSaving(true)
+    try{const {error}=await supabase.from('properties').insert({owner_id:session.user.id,title:title.trim(),city:city.trim(),price_mxn:value})
+      if(accountRef.current!==session.user.id)return
+      if(error){setMessage('No se pudo guardar la propiedad. Revisa los datos e intenta de nuevo.');return}
+      setTitle('');setCity('');setPrice('');setMessage('Propiedad guardada');await refresh(session.user.id)
+    }catch{if(accountRef.current===session.user.id)setMessage('Sin conexión. Reintenta guardar la propiedad.')}
+    finally{setSaving(false)}
   }
   async function addContact(e:FormEvent<HTMLFormElement>){
     e.preventDefault();if(!supabase||!session)return
-    const {error}=await supabase.from('contacts').insert({owner_id:session.user.id,full_name:fullName.trim(),phone:phone.trim()||null,email:contactEmail.trim()||null})
-    if(error){setMessage(error.message);return}
-    setFullName('');setPhone('');setContactEmail('');setMessage('Contacto guardado');await refresh()
+    if(!fullName.trim()||(!phone.trim()&&!contactEmail.trim())){setMessage('Indica un nombre y al menos un medio de contacto autorizado.');return}
+    setSaving(true)
+    try{const {error}=await supabase.from('contacts').insert({owner_id:session.user.id,full_name:fullName.trim(),phone:phone.trim()||null,email:contactEmail.trim()||null})
+      if(accountRef.current!==session.user.id)return
+      if(error){setMessage('No se pudo guardar el cliente. Revisa los datos e intenta de nuevo.');return}
+      setFullName('');setPhone('');setContactEmail('');setMessage('Cliente guardado');await refresh(session.user.id)
+    }catch{if(accountRef.current===session.user.id)setMessage('Sin conexión. Reintenta guardar el cliente.')}
+    finally{setSaving(false)}
   }
   function startIntelligence(draft:SmartPropertyDraft,propertyId:string|null=null){
     setAnalysisPropertyId(propertyId)
@@ -107,7 +136,7 @@ export default function App() {
   }
   const active=modules.find(m=>m.id===section)!
   const navigate=(id:ModuleId)=>{setSection(id);setExpanded(areas.find(a=>a.ids.includes(id))?.label||'');setSidebar(false);setMessage('')}
-  const operational=Boolean(configured&&session)
+  const operational=Boolean(configured&&session&&!session.user.is_anonymous)
   return <div className="app-frame">
     <aside className={'app-sidebar '+(sidebar?'is-open':'')}>
       <div className="brand"><div className="brand-mark">H</div><div><strong>HAZYA</strong><small>BROKER OS · POWERED BY HOUSI</small></div></div>
@@ -125,9 +154,10 @@ export default function App() {
       <div className="app-content">
         <div className="page-heading"><div><div className="overline">{active.group.toUpperCase()}</div><h1>{active.name}</h1><p>{active.description}</p></div><span className={'status '+(active.phase==='BETA'?'status-progress':'')}>{active.phase}</span></div>
         {!configured&&<div className="notice"><strong>Vista de arquitectura sin conexión.</strong> Puedes explorar todos los módulos. Para guardar datos reales será necesario configurar una base de datos de desarrollo independiente.</div>}
-        {configured&&!session&&!loading&&<div className="auth-panel"><h2>Acceso de asesores</h2><p>Inicia sesión para usar los módulos básicos de propiedades y clientes.</p><form onSubmit={login}><label>Correo<input required type="email" value={email} onChange={e=>setEmail(e.target.value)}/></label><label>Contraseña<input required type="password" value={password} onChange={e=>setPassword(e.target.value)}/></label><button className="primary">Entrar</button></form></div>}
+        {configured&&!session&&!loading&&<div className="auth-panel"><h2>Acceso de asesores</h2><p>Inicia sesión con una cuenta autorizada. El registro público no está disponible.</p><form onSubmit={login}><label>Correo<input required type="email" autoComplete="username" value={email} onChange={e=>setEmail(e.target.value)}/></label><label>Contraseña<input required type="password" autoComplete="current-password" value={password} onChange={e=>setPassword(e.target.value)}/></label><button className="primary" disabled={signingIn}>{signingIn?'Entrando…':'Entrar'}</button></form></div>}
         {loading&&<p>Verificando sesión…</p>}
         {message&&<div role="status" className="notice">{message}</div>}
+        {operational&&<div role="status">{recordsLoading?'Cargando tus registros…':<button type="button" className="text-button" onClick={()=>void refresh(session!.user.id)}>Actualizar registros</button>}</div>}
         {section==='home'?<>
           <HazyaCommand propertyCount={operational?properties.length:null} contactCount={operational?contacts.length:null} onNavigate={navigate}/>
           <DailyFocus properties={properties} contacts={contacts} connected={operational} onNavigate={navigate}/>
@@ -143,14 +173,14 @@ export default function App() {
           <SmartIntake isConnected={operational}
             onApplyDraft={draft=>{setTitle(draft.title);setCity(draft.city);setPrice(draft.priceMxn===null?'':String(draft.priceMxn));setMessage('Borrador trasladado al formulario. Confirma o corrige los datos antes de guardar.')}}
             onAnalyzeDraft={draft=>startIntelligence(draft)}/>
-          <PropertyIntelligenceDemo draft={analysisDraft} propertyId={analysisPropertyId}/>
+          <PropertyIntelligenceDemo key={session?.user.id||'visitante'} draft={analysisDraft} propertyId={analysisPropertyId}/>
           {operational?<div className="content-columns">
             <form className="form-card" onSubmit={addProperty}>
               <h2>Confirmar alta de propiedad</h2>
               <label>Nombre o título<input required maxLength={160} value={title} onChange={e=>setTitle(e.target.value)}/></label>
               <label>Ciudad<input required maxLength={120} value={city} onChange={e=>setCity(e.target.value)}/></label>
               <label>Precio MXN<input required type="number" min="0" step="0.01" value={price} onChange={e=>setPrice(e.target.value)}/></label>
-              <button className="primary">Guardar propiedad (requiere confirmación)</button>
+              <button className="primary" disabled={saving}>{saving?'Guardando…':'Guardar propiedad (requiere confirmación)'}</button>
               <small>El alta guarda título, ciudad y precio. Después abre Property 360 para completar y guardar los detalles.</small>
             </form>
             <div className="data-card"><h2>Mi inventario <span>{properties.length}</span></h2>
@@ -161,8 +191,8 @@ export default function App() {
             </div>
           </div>:<div className="notice">Smart Intake funciona en modo demostrativo. Para guardar una propiedad, inicia sesión en un entorno con base de datos autorizada.</div>}
         </>:
-        section==='contacts'?operational?<div className="content-columns"><form className="form-card" onSubmit={addContact}><h2>Agregar cliente</h2><label>Nombre<input required maxLength={160} value={fullName} onChange={e=>setFullName(e.target.value)}/></label><label>Teléfono<input maxLength={30} value={phone} onChange={e=>setPhone(e.target.value)}/></label><label>Correo<input type="email" maxLength={254} value={contactEmail} onChange={e=>setContactEmail(e.target.value)}/></label><button className="primary">Guardar cliente</button></form><div className="data-card"><h2>Contactos <span>{contacts.length}</span></h2>{contacts.length?contacts.map(c=><div className="data-row" key={c.id}><strong>{c.full_name}</strong><span>{c.phone||c.email||'Sin información adicional'}</span><Client360 contact={c}/></div>):<p>No hay contactos registrados.</p>}</div><FollowUpCenter contacts={contacts} userId={session?.user.id||null} refreshKey={refreshKey}/></div>:<div className="notice">Inicia sesión en un entorno autorizado para consultar y administrar los contactos. Client 360 utilizará únicamente los datos registrados.</div>:
-        section==='tasks'?<FollowUpCenter contacts={contacts} userId={session?.user.id||null} refreshKey={refreshKey}/>:
+        section==='contacts'?operational?<div className="content-columns"><form className="form-card" onSubmit={addContact}><h2>Agregar cliente</h2><label>Nombre<input required maxLength={160} value={fullName} onChange={e=>setFullName(e.target.value)}/></label><label>Teléfono<input maxLength={30} value={phone} onChange={e=>setPhone(e.target.value)}/></label><label>Correo<input type="email" maxLength={254} value={contactEmail} onChange={e=>setContactEmail(e.target.value)}/></label><button className="primary" disabled={saving}>{saving?'Guardando…':'Guardar cliente'}</button></form><div className="data-card"><h2>Contactos <span>{contacts.length}</span></h2>{contacts.length?contacts.map(c=><div className="data-row" key={c.id}><strong>{c.full_name}</strong><span>{c.phone||c.email||'Sin información adicional'}</span><Client360 contact={c}/></div>):<p>No hay contactos registrados.</p>}</div><FollowUpCenter key={session!.user.id} contacts={contacts} properties={properties} userId={session?.user.id||null} refreshKey={refreshKey}/></div>:<div className="notice">Inicia sesión en un entorno autorizado para consultar y administrar los contactos. Client 360 utilizará únicamente los datos registrados.</div>:
+        section==='tasks'?<FollowUpCenter key={session?.user.id||'visitante'} contacts={contacts} properties={properties} userId={session?.user.id||null} refreshKey={refreshKey}/>:
         (section==='community'||section==='academy')?<ClubHOUSI key={section} initialTab={section==='academy'?'academy':'resumen'}/>:
         (['pipeline','tasks','matching','ai','marketing','documents','reports','settings'] as ModuleId[]).includes(section)?<WorkspaceExplorer key={section} section={section as WorkspaceId} onNavigate={navigate}/>:
         <div className="placeholder-layout"><section className="feature-panel"><div className="feature-icon">{active.icon}</div><h2>{active.name}</h2><p>{active.description}</p><div className="planned-label">FUNCIONALIDADES CONTEMPLADAS</div><div className="feature-list">{active.features.map(f=><div key={f}><span>○</span>{f}</div>)}</div><div className="module-footnote">Esta sección es parte del esqueleto navegable. Sus funciones aún no están implementadas.</div></section><aside className="roadmap-card"><h3>Estado del módulo</h3><div className="timeline-step done"><b>1</b><span>Definición del módulo</span></div><div className="timeline-step"><b>2</b><span>Diseño de datos y flujos</span></div><div className="timeline-step"><b>3</b><span>Implementación funcional</span></div><div className="timeline-step"><b>4</b><span>Pruebas y validación</span></div><p>Sin datos ficticios presentados como reales.</p></aside></div>}

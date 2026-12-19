@@ -19,7 +19,7 @@ async function ready(){
 }
 try{
  await ready()
- browser=await chromium.launch({headless:true})
+ browser=await chromium.launch({headless:true,...(process.env.CHROMIUM_PATH?{executablePath:process.env.CHROMIUM_PATH}: {})})
  const page=await browser.newPage({viewport:{width:1366,height:860}})
  const errors=[]
  page.on('pageerror',e=>errors.push(e.message))

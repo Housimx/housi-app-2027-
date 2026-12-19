@@ -40,7 +40,7 @@ export default function PropertyIntelligenceDemo({draft,propertyId=null}:Props){
  const [inventoryMessage,setInventoryMessage]=useState('')
  const [inventory,setInventory]=useState<InventoryListing[]>([])
  const runId=useRef(0)
- useEffect(()=>{if(!draft)return;setInput(transformDraft(draft));setOpen(true);setDemo(false);setResult(null);setStep(0)},[draft])
+ useEffect(()=>{if(!draft)return;setInput(transformDraft(draft));setOpen(true);setDemo(false);setResult(null);setAiReport(null);setAiConsent(false);setStep(0)},[draft])
  useEffect(()=>{
   if(!propertyId)return
   let alive=true
@@ -48,17 +48,17 @@ export default function PropertyIntelligenceDemo({draft,propertyId=null}:Props){
   setLoadingStored(true)
   void loadStoredPropertyIntel(propertyId).then(stored=>{
     if(!alive)return
+    setInput(current=>({
+      ...current,areaSqm:stored.details?.area_sqm??null,
+      bedrooms:stored.details?.bedrooms??null,
+      bathrooms:stored.details?.bathrooms??null,
+      monthlyRentMxn:stored.details?.monthly_rent_estimate_mxn??null,
+      photosCount:stored.details?.photo_count??null,
+      hasOwnerPermission:stored.details?.has_commercial_permission??false,
+      hasDocs:stored.details?.documentation_declared??false,
+      comparables:stored.comparables.length?stored.comparables:emptyInput().comparables
+    }))
     if(stored.details){
-      setInput(current=>({
-        ...current,areaSqm:stored.details?.area_sqm??current.areaSqm,
-        bedrooms:stored.details?.bedrooms??current.bedrooms,
-        bathrooms:stored.details?.bathrooms??current.bathrooms,
-        monthlyRentMxn:stored.details?.monthly_rent_estimate_mxn??current.monthlyRentMxn,
-        photosCount:stored.details?.photo_count??current.photosCount,
-        hasOwnerPermission:stored.details?.has_commercial_permission??false,
-        hasDocs:stored.details?.documentation_declared??false,
-        comparables:stored.comparables.length?stored.comparables:current.comparables
-      }))
       setStoredMessage('Expediente recuperado de tu base HAZYA.')
     }else{
       setStoredMessage('Esta propiedad aún no tiene datos 360 guardados.')
@@ -73,13 +73,13 @@ export default function PropertyIntelligenceDemo({draft,propertyId=null}:Props){
   try{
     const x=await savePropertyIntel(propertyId,input,demo)
     setStoredMessage('Detalles guardados en tu expediente HAZYA. Comparables registrados: '+x.savedComparables+'.')
-  }catch(e){setStoredMessage(e instanceof Error?e.message:'No se pudo guardar.')}
+   }catch(e){setStoredMessage(e instanceof Error?e.message:'No se pudo guardar.')}
   finally{setStoring(false)}
  }
  useEffect(()=>()=>{runId.current++},[])
- function patch<K extends keyof IntelligenceInput>(key:K,value:IntelligenceInput[K]){setInput(v=>({...v,[key]:value}));setResult(null)}
+ function patch<K extends keyof IntelligenceInput>(key:K,value:IntelligenceInput[K]){setInput(v=>({...v,[key]:value}));setResult(null);setAiReport(null)}
  function patchComparable(i:number,key:'priceMxn'|'areaSqm'|'source',value:number|string|null){
-  setInput(v=>({...v,comparables:v.comparables.map((c,j)=>j===i?{...c,[key]:value}:c)}));setResult(null)
+  setInput(v=>({...v,comparables:v.comparables.map((c,j)=>j===i?{...c,[key]:value}:c)}));setResult(null);setAiReport(null)
  }
  function loadSample(){runId.current++;setBusy(false);setDemo(true);setInput(demoInput());setResult(null);setStep(0);setOpen(true);setAiReport(null);setAiMessage('');setInventoryMessage('')}
  function clear(){runId.current++;setBusy(false);setDemo(false);setInput(emptyInput());setResult(null);setStep(0);setAiReport(null);setAiMessage('');setInventory([]);setInventoryMessage('')}
@@ -132,22 +132,24 @@ export default function PropertyIntelligenceDemo({draft,propertyId=null}:Props){
  const metrics=result?.metrics||[]
  return <section className="pi-wrapper" id="property-intelligence">
   <div className="pi-head">
-   <div><span className="pi-kicker">HAZYA PROPERTY INTELLIGENCE · DEMO</span><h2>Una propiedad. Siete perspectivas. Una decisión.</h2><p>CMA, inversión, zona, mercado, estrategia, contenido y reporte para el propietario, coordinados dentro de Property 360.</p></div>
+   <div><span className="pi-kicker">HAZYA PROPERTY INTELLIGENCE · REGLAS Y DEMO</span><h2>Una propiedad. Siete perspectivas. Una decisión.</h2><p>CMA preliminar con datos aportados, cálculo mecánico y reporte revisable. Las siete perspectivas son una simulación.</p></div>
    <button className="pi-open" type="button" aria-expanded={open} onClick={()=>setOpen(!open)}>{open?'Cerrar análisis':'Iniciar análisis →'}</button>
   </div>
   {open&&<div className="pi-body">
    <div className="pi-sample-row"><span><strong>Simulación explícita:</strong> no consulta portales, precios reales ni modelos de IA.</span><div><button type="button" className="pi-ghost" onClick={clear}>Nuevo análisis</button><button type="button" className="pi-secondary" onClick={loadSample}>Cargar caso ficticio completo</button></div></div>
    <div className="pi-input-grid">
-    <label>Nombre de propiedad<input value={input.title} maxLength={160} onChange={e=>patch('title',e.target.value)} placeholder="Departamento en..." /></label>
-    <label>Ciudad<input value={input.city} maxLength={120} onChange={e=>patch('city',e.target.value)} placeholder="Tulum" /></label>
-    <label className="pi-wide">Dirección o referencia<input value={input.address} maxLength={250} onChange={e=>patch('address',e.target.value)} placeholder="Sólo información autorizada" /></label>
-    <label>Precio anunciado (MXN)<input type="number" min="0" step="1000" value={input.askingPriceMxn??''} onChange={e=>patch('askingPriceMxn',number(e.target.value))} /></label>
+    <label>Nombre de propiedad<input value={input.title} readOnly={Boolean(propertyId)} maxLength={160} onChange={e=>patch('title',e.target.value)} placeholder="Departamento en..." /></label>
+    <label>Ciudad<input value={input.city} readOnly={Boolean(propertyId)} maxLength={120} onChange={e=>patch('city',e.target.value)} placeholder="Tulum" /></label>
+    <label className="pi-wide">Referencia para este análisis (no se guarda)<input value={input.address} maxLength={250} onChange={e=>patch('address',e.target.value)} placeholder="Sólo información autorizada" /></label>
+    <label>Precio anunciado (MXN)<input type="number" readOnly={Boolean(propertyId)} min="0" step="1000" value={input.askingPriceMxn??''} onChange={e=>patch('askingPriceMxn',number(e.target.value))} /></label>
     <label>Superficie (m²)<input type="number" min="0" step=".01" value={input.areaSqm??''} onChange={e=>patch('areaSqm',number(e.target.value))} /></label>
+    <label>Recámaras<input type="number" min="0" max="50" step="1" value={input.bedrooms??''} onChange={e=>patch('bedrooms',number(e.target.value))} /></label>
+    <label>Baños<input type="number" min="0" max="50" step="1" value={input.bathrooms??''} onChange={e=>patch('bathrooms',number(e.target.value))} /></label>
     <label>Renta mensual estimada (MXN)<input type="number" min="0" step="100" value={input.monthlyRentMxn??''} onChange={e=>patch('monthlyRentMxn',number(e.target.value))} /></label>
     <label>Fotos disponibles<input type="number" min="0" step="1" value={input.photosCount??''} onChange={e=>patch('photosCount',number(e.target.value))} /></label>
    </div>
    <div className="pi-checks"><label><input type="checkbox" checked={input.hasOwnerPermission} onChange={e=>patch('hasOwnerPermission',e.target.checked)}/> Autorización comercial confirmada por el broker</label><label><input type="checkbox" checked={input.hasDocs} onChange={e=>patch('hasDocs',e.target.checked)}/> Documentación declarada como disponible</label></div>
-   <div className="pi-save-row"><div><strong>Expediente Property 360</strong><small>{propertyId?'Vinculado a una propiedad registrada. Sólo tú puedes ver o guardar sus datos.':'Para guardar, registra primero la propiedad en el inventario de HAZYA.'}</small></div>
+   <div className="pi-save-row"><div><strong>Expediente Property 360</strong><small>{propertyId?'Guarda características y comparables en tu propiedad. El título, ciudad y precio provienen del inventario; la referencia no se almacena.':'Para guardar, registra primero la propiedad en el inventario de HAZYA.'}</small></div>
      <button type="button" className="pi-secondary" disabled={storing||loadingStored||demo||!propertyId} onClick={()=>void saveToHazya()}>{storing?'Guardando…':loadingStored?'Leyendo…':'Guardar expediente →'}</button></div>
    {storedMessage&&<p className="pi-storage-feedback" role="status">{storedMessage}</p>}
    <div className="pi-comps">
