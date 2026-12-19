@@ -9,7 +9,7 @@ description: Use when implementing or reviewing HAZYA's property, client, AI ana
 HAZYA is an AI-first Broker OS for independent brokers and HOUSI members. The unit of value is a verified, reversible action: property -> intelligence -> customer -> next step, not a generic CRM field or an unverified chatbot answer.
 
 ## Procedure
-1. Before touching code, read \`AGENTS.md\`, \`docs/CODEX_HANDOFF.md\` and existing app/repository files. Map user journey and current feature state (real, simulated, broken, missing).
+1. Before touching code, read `AGENTS.md`, `docs/CODEX_HANDOFF.md` and existing app/repository files. Map user journey and current feature state (real, simulated, broken, missing).
 2. Pick one **vertical slice** with a real persisted outcome. Existing modules and database tables are the system of record. Do not duplicate property/client entities.
 3. Define authoritative data, owner, access policy, provenance, input validation, loading and errors. Use authenticated Supabase queries and RLS, no secrets in frontend.
 4. Property Smart Intake: accept text and explicitly extracted attributes; show confidence/missing fields. Confirm user edits before saving; never silently save a demo scenario.
