@@ -14,7 +14,7 @@ This repository is public. The production Founder 50 presale site is out of scop
 - Check the exact changed feature is not still marked DEMO/COMING SOON when advertised as operational.
 
 ## Gate 2: code and correctness
-- Run \`npm run build\` and \`npm test\`. Check Edge Function with \`deno check supabase/functions/hazya-property-intelligence/index.ts\` when Deno is available.
+- Run `npm run build` and `npm test`. Check Edge Function with `deno check supabase/functions/hazya-property-intelligence/index.ts` when Deno is available.
 - Verify empty, loading, error, success, retry and reload states. Test invalid input.
 - Confirm business calculations from labeled sources and unit-tested formulas; no invented comparables or ungrounded valuations.
 - Keep server-side OpenAI/EasyBroker keys private. Record provider limits; no unattended real API calls.
