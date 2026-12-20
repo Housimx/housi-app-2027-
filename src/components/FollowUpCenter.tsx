@@ -5,10 +5,10 @@ import './followup.css'
 type Contact={id:string;full_name:string;phone:string|null;email:string|null;created_at:string}
 type Property={id:string;title:string;city:string;price_mxn:number}
 type Task={id:string;contact_id:string;property_id:string|null;draft_message:string|null;title:string;status:'open'|'done';due_at:string}
-type Props={contacts:Contact[];properties?:Property[];userId:string|null;refreshKey:number}
+type Props={contacts:Contact[];properties?:Property[];userId:string|null;refreshKey:number;focusSelection?:{contactId:string;propertyId:string;seq:number}|null}
 const fields='id,contact_id,property_id,draft_message,title,status,due_at'
 
-export default function FollowUpCenter({contacts,properties=[],userId,refreshKey}:Props){
+export default function FollowUpCenter({contacts,properties=[],userId,refreshKey,focusSelection}:Props){
  const [tasks,setTasks]=useState<Task[]>([])
  const [busy,setBusy]=useState(false)
  const [error,setError]=useState('')
@@ -20,6 +20,11 @@ export default function FollowUpCenter({contacts,properties=[],userId,refreshKey
  const [editing,setEditing]=useState<string|null>(null)
  const [loading,setLoading]=useState(false)
  const [retry,setRetry]=useState(0)
+ useEffect(()=>{
+  if(!focusSelection)return
+  setSelected(focusSelection.contactId);setSelectedProperty(focusSelection.propertyId)
+  setDraft('');setEditing(null);setNotice('Confirma los datos y prepara el seguimiento.')
+ },[focusSelection?.seq])
  useEffect(()=>{
   if(!userId||!supabase){setTasks([]);setDraft('');setSelected('');setSelectedProperty('');return}
   let live=true
@@ -81,7 +86,7 @@ export default function FollowUpCenter({contacts,properties=[],userId,refreshKey
   }catch{setError('No se pudo completar la tarea.')}
   finally{setBusy(false)}
  }
- return <section className="data-card followup-center" aria-label="Seguimiento real">
+ return <section className="data-card followup-center" id="followup-center" aria-label="Seguimiento real">
   <h2>Seguimientos <span>BETA</span></h2>
   <p>Elige a un cliente, una propiedad opcional y el próximo paso. La sugerencia de mensaje usa tus datos declarados; revisa disponibilidad y condiciones antes de compartirla.</p>
   {!userId?<p>Inicia sesión para guardar tareas.</p>:<>
