@@ -11,10 +11,10 @@ Rama de desarrollo sobre el Sprint 0. Sin publicación ni cambios al registro Fo
 
 ## Orden de integración
 
-1. Revisar la migración `0005_client_search.sql` en el proyecto HAZYA, después de 0004; no ejecutarla en HOUSI Creative Brain.
-2. Aplicar en staging protegido y ejecutar `npm run test:auth` con dos cuentas sintéticas autorizadas. La prueba cubre recarga de perfil, coincidencia, paso a tarea, acceso anónimo y cruces entre dueños.
+1. La migración `0005_client_search.sql` se aplicó después de 0004 al proyecto HAZYA `vkjsvsyuzcxvxuzfvffv` el 20/12/2026. No se ejecutó en HOUSI Creative Brain. Se comprobaron la tabla, FK compuesta, RLS y políticas.
+2. Ejecutar `npm run test:auth` con dos cuentas sintéticas autorizadas. La prueba cubre recarga de perfil, coincidencia, paso a tarea, acceso anónimo y cruces entre dueños.
 3. Verificar capturas de 1366×860 y 390×844 y errores de consola antes de desplegar la aplicación.
 
-**Estado:** código y pruebas locales disponibles; migración y E2E remotos pendientes. No afirmar que el matching está operativo para usuarios externos hasta pasar esos controles.
+**Estado:** código, pruebas locales y migración aplicados; la E2E remota sigue pendiente. Auth tiene una cuenta confirmada y ninguna de las dos identidades QA previstas. No afirmar que el matching está operativo para usuarios externos hasta pasar esos controles.
 
 **Rollback:** revertir el componente. La tabla opcional puede quedar sin uso; exportar perfiles antes de eliminarla mediante una migración posterior revisada.
