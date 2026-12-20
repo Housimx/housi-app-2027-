@@ -41,12 +41,12 @@ La consulta del inventario EasyBroker y el análisis externo no se verificaron c
 | `npm run test:auth` | BLOQUEADO hasta contar con dos cuentas sintéticas autorizadas y clave pública/URL del proyecto HAZYA, disponibles por canal seguro; no se entregaron aquí. |
 | RLS y migraciones remotas | PASA inspección de esquema en el proyecto HAZYA `vkjsvsyuzcxvxuzfvffv`: cinco tablas con RLS, políticas por `auth.uid()` y migraciones hasta `hazya_owner_scoped_followup_tasks`. No sustituye una prueba con sesiones reales. |
 | Staging protegido | CONFIRMADO mediante configuración de Netlify: `hazya-broker-os-staging-2027` exige SSO de equipo. El despliegue publicado no contiene necesariamente este PR. Ningún sitio fue modificado. |
-| CI en PR | Se agregaron disparadores `pull_request` para la rama base Codex; resultado remoto pendiente. |
-| Registro público deshabilitado | NO VERIFICADO en Auth; no hay usuarios existentes en el proyecto. |
+| CI en PR | PASA: `HAZYA Command checks` [run 50579470799](https://github.com/Housimx/housi-app-2027-/actions/runs/50579470799) y `HAZYA UI smoke` [run 50579470759](https://github.com/Housimx/housi-app-2027-/actions/runs/50579470759); este último conserva capturas locales de la demo como artifact de 7 días. |
+| Registro público deshabilitado | **FALLA:** `Allow new users to sign up` está activado en HAZYA Auth. El intento de desactivarlo fue rechazado por revisión automática: el proyecto es la rama principal de Supabase y es un cambio persistente de autenticación que requiere autorización específica. No se aplicó ningún cambio de Auth ni se creó usuario. |
 
 ## Repetir QA autenticada
 
-1. En el proyecto dedicado HAZYA, confirmar políticas/migraciones de `properties`, `contacts`, `property_details`, `property_comparables` y `followup_tasks` y mantener deshabilitado el registro público. Crear/proporcionar dos cuentas sintéticas autorizadas por un canal seguro, sin enviarlas al repositorio ni a un PR.
+1. Tras autorización específica del propietario, deshabilitar el registro público en el proyecto dedicado HAZYA y verificar la configuración guardada. Crear/proporcionar dos cuentas sintéticas autorizadas por un canal seguro, sin enviarlas al repositorio ni a un PR. El panel de Supabase está autenticado, pero el proyecto usa su rama principal, no una rama de desarrollo.
 2. Exportar temporalmente `VITE_SUPABASE_URL`, `VITE_SUPABASE_ANON_KEY` (públicas) y `HAZYA_TEST_A_EMAIL`, `HAZYA_TEST_A_PASSWORD`, `HAZYA_TEST_B_EMAIL`, `HAZYA_TEST_B_PASSWORD` desde el gestor seguro del entorno. Ejecutar `npm run test:auth` con un Chromium funcional. El script usa sólo claves públicas y sesiones de cada asesor; borra las filas sintéticas al terminar.
 3. Ejecutar `npm run test:ui`, revisar capturas en `screenshots/` (ignoradas por Git), consola y red. Verificar también logout/reapertura, formularios inválidos y acceso anónimo en el staging protegido. Registrar URL exacta y revisión de signup antes de abrir la beta.
 
