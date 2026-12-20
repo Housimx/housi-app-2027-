@@ -46,15 +46,19 @@ try{
  const savedTask=await check(await a.from('followup_tasks').select('property_id,draft_message').eq('id',taskId).single(),'reopen follow-up A')
  assert.equal(savedTask.property_id,propertyId)
  assert.equal(savedTask.draft_message,'Mensaje sintético sin enviar')
- for(const table of ['properties','contacts','followup_tasks','property_details','property_comparables']){
-  const column=table==='property_details'||table==='property_comparables'?'property_id':table==='followup_tasks'?'id':'id'
-  const target=table==='contacts'?contactId:table==='followup_tasks'?taskId:propertyId
+ await check(await a.from('client_searches').insert({owner_id:userA.id,contact_id:contactId,city:'Tulum',max_price_mxn:3500000,min_bedrooms:2}),'save client search A')
+ const search=await check(await a.from('client_searches').select('city,max_price_mxn,min_bedrooms').eq('contact_id',contactId).single(),'reopen client search A')
+ assert.equal(search.city,'Tulum')
+ for(const table of ['properties','contacts','followup_tasks','property_details','property_comparables','client_searches']){
+  const column=table==='property_details'||table==='property_comparables'?'property_id':table==='client_searches'?'contact_id':'id'
+  const target=table==='contacts'||table==='client_searches'?contactId:table==='followup_tasks'?taskId:propertyId
   assert.equal((await check(await b.from(table).select('*').eq(column,target),'B read '+table)).length,0,'B read '+table)
   const anonymous=await anon.from(table).select('*').eq(column,target)
   assert.ok(anonymous.error||anonymous.data?.length===0,'anonymous read '+table)
  }
  assert.equal((await check(await b.from('properties').update({title:'cross-account modification'}).eq('id',propertyId).select('id'),'B update property')).length,0)
  assert.ok((await b.from('followup_tasks').insert({owner_id:userB.id,contact_id:contactId,title:'cross-account task'})).error,'cross-owner FK must reject insert')
+ assert.ok((await b.from('client_searches').insert({owner_id:userB.id,contact_id:contactId,city:'Tulum'})).error,'cross-owner client search FK must reject insert')
  const bContact=await check(await b.from('contacts').insert({owner_id:userB.id,full_name:marker+' B',phone:'0000000001'}).select('id').single(),'create contact B')
  try{
   assert.ok((await b.from('followup_tasks').insert({owner_id:userB.id,contact_id:bContact.id,property_id:propertyId,title:'cross-account property'})).error,'cross-owner property FK must reject insert')
@@ -82,8 +86,12 @@ try{
   if(viewport.name==='mobile')await page.getByRole('button',{name:'Abrir menú'}).click()
   await nav(page,'Clientes')
   await page.getByText(marker,{exact:true}).first().waitFor()
-  await page.getByLabel('Elegir cliente').selectOption(contactId)
-  await page.getByLabel('Propiedad de referencia (opcional)').selectOption(propertyId)
+  await page.getByLabel('Cliente',{exact:true}).selectOption(contactId)
+  await page.getByText('Coincidencias por reglas (1)').waitFor()
+  assert.equal(await page.getByLabel('Presupuesto máximo MXN').inputValue(),'3500000')
+  await page.getByRole('button',{name:'Preparar seguimiento →'}).click()
+  assert.equal(await page.getByLabel('Elegir cliente').inputValue(),contactId)
+  assert.equal(await page.getByLabel('Propiedad de referencia (opcional)').inputValue(),propertyId)
   await page.getByRole('button',{name:'Preparar borrador'}).click()
   await page.getByLabel('Mensaje editable (no enviado)').fill('Mensaje sintético revisado; no enviar.')
   await page.getByRole('button',{name:'Abrir tarea'}).first().click()
@@ -99,6 +107,11 @@ try{
   assert.ok((await page.locator('body').evaluate(e=>e.scrollWidth))<=viewport.width+1,'horizontal overflow '+viewport.name)
   await page.reload()
   await page.getByRole('button',{name:'Salir'}).waitFor()
+  if(viewport.name==='mobile')await page.getByRole('button',{name:'Abrir menú'}).click()
+  await nav(page,'Clientes')
+  await page.getByLabel('Cliente',{exact:true}).selectOption(contactId)
+  await page.getByText('Coincidencias por reglas (1)').waitFor()
+  assert.equal(await page.getByLabel('Ciudad buscada').inputValue(),'Tulum')
   if(viewport.name==='mobile')await page.getByRole('button',{name:'Abrir menú'}).click()
   await nav(page,'Agenda y tareas')
   await page.getByText('Revisar '+marker,{exact:true}).waitFor()

@@ -8,6 +8,7 @@ import PropertyIntelligenceDemo from './components/PropertyIntelligenceDemo'
 import type { SmartPropertyDraft } from './lib/smartIntake'
 import DailyFocus from './components/DailyFocus'
 import FollowUpCenter from './components/FollowUpCenter'
+import ClientSearch from './components/ClientSearch'
 import { Client360, Property360 } from './components/Record360'
 import './intelligence.css'
 import ClubHOUSI from './components/ClubHOUSI'
@@ -22,7 +23,7 @@ type Module = { id: ModuleId; name: string; icon: string; group: string; descrip
 const modules: Module[] = [
   { id:'home',name:'HAZYA Command',icon:'⌂',group:'Operación',description:'El centro de operaciones inmobiliario: una solicitud, un plan y el siguiente paso.',features:['Indicadores de actividad','Seguimientos prioritarios','Acciones rápidas','Resumen de oportunidades'],phase:'BETA' },
   { id:'properties',name:'Propiedades',icon:'▦',group:'Operación',description:'Inventario centralizado de propiedades.',features:['Alta y consulta (BETA)','Smart Intake por texto (BETA)','Property 360 con datos básicos (BETA)','Galería e importación (COMING SOON)'],phase:'BETA' },
-  { id:'contacts',name:'Clientes',icon:'♙',group:'Operación',description:'Organiza compradores, propietarios, arrendatarios y prospectos.',features:['Alta y consulta (BETA)','Client 360 básico (BETA)','Perfil de búsqueda (COMING SOON)','Historial de conversación (COMING SOON)'],phase:'BETA' },
+  { id:'contacts',name:'Clientes',icon:'♙',group:'Operación',description:'Organiza compradores, propietarios, arrendatarios y prospectos.',features:['Alta y consulta (BETA)','Client 360 básico (BETA)','Perfil de búsqueda y coincidencias por reglas (BETA)','Historial de conversación (COMING SOON)'],phase:'BETA' },
   { id:'pipeline',name:'Oportunidades',icon:'◫',group:'Operación',description:'Visualiza cada negociación desde el primer contacto hasta el cierre.',features:['Embudo comercial','Etapas personalizadas','Valor de operación','Motivos de pérdida'],phase:'DEMO' },
   { id:'tasks',name:'Agenda y tareas',icon:'◷',group:'Operación',description:'Seguimientos reales con tareas guardadas y borradores revisables.',features:['Tareas por fecha (BETA)','Crear y completar seguimiento (BETA)','Agenda de visitas (COMING SOON)'],phase:'BETA' },
   { id:'matching',name:'Matching IA',icon:'◇',group:'Inteligencia artificial',description:'Cruza necesidades de clientes con propiedades disponibles.',features:['Coincidencias explicadas','Filtros de búsqueda','Recomendaciones revisables','Alertas de nuevas coincidencias'],phase:'DEMO' },
@@ -58,6 +59,7 @@ export default function App() {
   const [properties,setProperties] = useState<Property[]>([])
   const [contacts,setContacts] = useState<Contact[]>([])
   const [refreshKey,setRefreshKey] = useState(0)
+  const [followUpFocus,setFollowUpFocus] = useState<{contactId:string;propertyId:string;seq:number}|null>(null)
   const [title,setTitle] = useState('')
   const [city,setCity] = useState('')
   const [price,setPrice] = useState('')
@@ -77,7 +79,7 @@ export default function App() {
       const changed=accountRef.current!==(s?.user.id||null)
       accountRef.current=s?.user.id||null
       setSession(s);setLoading(false)
-      if(changed){setProperties([]);setContacts([]);setAnalysisDraft(null);setAnalysisPropertyId(null);setTitle('');setCity('');setPrice('');setFullName('');setPhone('');setContactEmail('');setMessage('')}
+      if(changed){setProperties([]);setContacts([]);setFollowUpFocus(null);setAnalysisDraft(null);setAnalysisPropertyId(null);setTitle('');setCity('');setPrice('');setFullName('');setPhone('');setContactEmail('');setMessage('')}
     })
     return ()=>{live=false;subscription.unsubscribe()}
   },[])
@@ -191,7 +193,15 @@ export default function App() {
             </div>
           </div>:<div className="notice">Smart Intake funciona en modo demostrativo. Para guardar una propiedad, inicia sesión en un entorno con base de datos autorizada.</div>}
         </>:
-        section==='contacts'?operational?<div className="content-columns"><form className="form-card" onSubmit={addContact}><h2>Agregar cliente</h2><label>Nombre<input required maxLength={160} value={fullName} onChange={e=>setFullName(e.target.value)}/></label><label>Teléfono<input maxLength={30} value={phone} onChange={e=>setPhone(e.target.value)}/></label><label>Correo<input type="email" maxLength={254} value={contactEmail} onChange={e=>setContactEmail(e.target.value)}/></label><button className="primary" disabled={saving}>{saving?'Guardando…':'Guardar cliente'}</button></form><div className="data-card"><h2>Contactos <span>{contacts.length}</span></h2>{contacts.length?contacts.map(c=><div className="data-row" key={c.id}><strong>{c.full_name}</strong><span>{c.phone||c.email||'Sin información adicional'}</span><Client360 contact={c}/></div>):<p>No hay contactos registrados.</p>}</div><FollowUpCenter key={session!.user.id} contacts={contacts} properties={properties} userId={session?.user.id||null} refreshKey={refreshKey}/></div>:<div className="notice">Inicia sesión en un entorno autorizado para consultar y administrar los contactos. Client 360 utilizará únicamente los datos registrados.</div>:
+        section==='contacts'?operational?<div className="content-columns">
+          <form className="form-card" onSubmit={addContact}><h2>Agregar cliente</h2><label>Nombre<input required maxLength={160} value={fullName} onChange={e=>setFullName(e.target.value)}/></label><label>Teléfono<input maxLength={30} value={phone} onChange={e=>setPhone(e.target.value)}/></label><label>Correo<input type="email" maxLength={254} value={contactEmail} onChange={e=>setContactEmail(e.target.value)}/></label><button className="primary" disabled={saving}>{saving?'Guardando…':'Guardar cliente'}</button></form>
+          <div className="data-card"><h2>Contactos <span>{contacts.length}</span></h2>{contacts.length?contacts.map(c=><div className="data-row" key={c.id}><strong>{c.full_name}</strong><span>{c.phone||c.email||'Sin información adicional'}</span><Client360 contact={c}/></div>):<p>No hay contactos registrados.</p>}</div>
+          <ClientSearch key={session!.user.id} userId={session!.user.id} contacts={contacts} properties={properties} onFollowUp={(contactId,propertyId)=>{
+            setFollowUpFocus(previous=>({contactId,propertyId,seq:(previous?.seq||0)+1}))
+            requestAnimationFrame(()=>document.getElementById('followup-center')?.scrollIntoView({behavior:'smooth',block:'start'}))
+          }}/>
+          <FollowUpCenter key={session!.user.id} contacts={contacts} properties={properties} userId={session!.user.id} refreshKey={refreshKey} focusSelection={followUpFocus}/>
+        </div>:<div className="notice">Inicia sesión en un entorno autorizado para consultar y administrar los contactos. Client 360 utilizará únicamente los datos registrados.</div>:
         section==='tasks'?<FollowUpCenter key={session?.user.id||'visitante'} contacts={contacts} properties={properties} userId={session?.user.id||null} refreshKey={refreshKey}/>:
         (section==='community'||section==='academy')?<ClubHOUSI key={section} initialTab={section==='academy'?'academy':'resumen'}/>:
         (['pipeline','tasks','matching','ai','marketing','documents','reports','settings'] as ModuleId[]).includes(section)?<WorkspaceExplorer key={section} section={section as WorkspaceId} onNavigate={navigate}/>:

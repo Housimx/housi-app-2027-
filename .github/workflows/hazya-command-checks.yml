@@ -6,6 +6,7 @@ on:
   pull_request:
     branches:
       - codex/hazya-engineering-foundation-2026-12-19
+      - codex/hazya-sprint0-issue-3-2026-12-19
   workflow_dispatch:
 permissions:
   contents: read
