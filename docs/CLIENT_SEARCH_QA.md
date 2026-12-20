@@ -17,4 +17,6 @@ Rama de desarrollo sobre el Sprint 0. Sin publicación ni cambios al registro Fo
 
 **Estado:** código, pruebas locales y migración aplicados; la E2E remota sigue pendiente. Auth tiene una cuenta confirmada y ninguna de las dos identidades QA previstas. No afirmar que el matching está operativo para usuarios externos hasta pasar esos controles.
 
+**Prueba anónima real:** peticiones REST a `client_searches` con la clave pública del proyecto devolvieron `42501 permission denied` tanto en `SELECT` como en `INSERT`. No se creó ninguna fila. La inspección de privilegios confirmó `anon_select=false` y `anon_insert=false` también en `followup_tasks`. Esto no sustituye la prueba cruzada de dos usuarios autenticados.
+
 **Rollback:** revertir el componente. La tabla opcional puede quedar sin uso; exportar perfiles antes de eliminarla mediante una migración posterior revisada.
