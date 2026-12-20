@@ -26,6 +26,8 @@ async function verifiedOwner():Promise<string>{
 export async function loadStoredPropertyIntel(propertyId:string):Promise<StoredPropertyIntel>{
  const userId=await verifiedOwner()
  if(!supabase)throw new Error('HAZYA no tiene base configurada.')
+ const {data:owned,error:ownerError}=await supabase.from('properties').select('id').eq('id',propertyId).eq('owner_id',userId).maybeSingle()
+ if(ownerError||!owned)throw new Error('No se encontró esta propiedad en tu inventario.')
  const [details,comparables]=await Promise.all([
   supabase.from('property_details').select('property_type,area_sqm,bedrooms,bathrooms,monthly_rent_estimate_mxn,photo_count,has_commercial_permission,documentation_declared')
    .eq('property_id',propertyId).eq('owner_id',userId).maybeSingle(),
@@ -45,6 +47,18 @@ export async function savePropertyIntel(propertyId:string,input:IntelligenceInpu
  if(isDemo)throw new Error('No se pueden guardar inmuebles ficticios en la base real.')
  const userId=await verifiedOwner()
  if(!supabase)throw new Error('HAZYA no tiene base configurada.')
+ const {data:owned,error:ownerError}=await supabase.from('properties').select('id').eq('id',propertyId).eq('owner_id',userId).maybeSingle()
+ if(ownerError||!owned)throw new Error('No se encontró esta propiedad en tu inventario.')
+ if(input.comparables.length>12)throw new Error('Sólo se pueden guardar 12 comparables por propiedad.')
+ const validCount=(n:number|null,max:number)=>n===null||(Number.isInteger(n)&&n>=0&&n<=max)
+ if((input.areaSqm!==null&&(!Number.isFinite(input.areaSqm)||input.areaSqm<=0))||
+    (input.monthlyRentMxn!==null&&(!Number.isFinite(input.monthlyRentMxn)||input.monthlyRentMxn<0))||
+    !validCount(input.bedrooms,50)||!validCount(input.bathrooms,50)||!validCount(input.photosCount,300))
+  throw new Error('Revisa superficies, renta y cantidades del expediente.')
+ if(input.comparables.some(c=>c.priceMxn!==null||c.areaSqm!==null||c.source.trim())&&
+    input.comparables.some(c=>(c.priceMxn!==null||c.areaSqm!==null||c.source.trim())&&
+      (!c.label.trim()||c.source.trim().length<3||!c.priceMxn||c.priceMxn<=0||!c.areaSqm||c.areaSqm<=0)))
+  throw new Error('Completa precio, superficie y fuente de cada comparable iniciado.')
  const numberOrNull=(n:number|null)=>n!==null&&Number.isFinite(n)?n:null
  const {error:detailError}=await supabase.from('property_details').upsert({
   property_id:propertyId,
@@ -60,7 +74,7 @@ export async function savePropertyIntel(propertyId:string,input:IntelligenceInpu
   updated_at:new Date().toISOString()
  },{onConflict:'property_id'})
  if(detailError)throw new Error('No se pudieron guardar los detalles de Property 360. Verifica los permisos de la base HAZYA.')
- const valid=input.comparables.slice(0,12).filter(c=>
+ const valid=input.comparables.filter(c=>
   c.label.trim().length>0&&c.source.trim().length>=3&&
   c.priceMxn!==null&&Number.isFinite(c.priceMxn)&&c.priceMxn>0&&
   c.areaSqm!==null&&Number.isFinite(c.areaSqm)&&c.areaSqm>0

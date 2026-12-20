@@ -1,0 +1,10 @@
+.followup-center{min-width:0}
+.followup-center label{display:grid;gap:7px;margin:14px 0;font-size:13px;font-weight:700}
+.followup-center select,.followup-center input,.followup-center textarea{width:100%;min-width:0;border:1px solid #ccd7db;border-radius:9px;background:#fff;padding:12px;font:inherit;color:#172a35}
+.followup-center textarea{resize:vertical}
+.followup-center button{max-width:100%;padding:10px 12px;border-radius:9px;border:1px solid #a9c5ba;background:#fff;color:#145c4c;font-weight:700}
+.followup-center button.primary{background:#145c4c;color:#fff;border-color:#145c4c}
+.followup-center button:disabled{opacity:.55;cursor:wait}
+.followup-center .followup-actions{display:grid;justify-items:start;gap:10px;margin:18px 0}
+.followup-center .followup-actions label,.followup-center .followup-actions p,.followup-center .followup-actions small{width:100%;margin:0}
+.followup-center .data-row{overflow-wrap:anywhere}
