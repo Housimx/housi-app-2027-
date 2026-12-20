@@ -36,10 +36,13 @@ La consulta del inventario EasyBroker y el análisis externo no se verificaron c
 | --- | --- |
 | `npm run build` | PASA; Vite advierte bundle >500 kB. |
 | `npm test` | PASA, 59 pruebas de lógica y aserciones de código; no prueba RLS remoto. |
-| `deno check supabase/functions/hazya-property-intelligence/index.ts` | NO EJECUTADO: Deno no instalado en este entorno. |
-| `npm run test:ui` | BLOQUEADO: el Chromium de sistema no tiene binario y la descarga Playwright recibió HTTP 403. No hay capturas verificadas. |
+| `npx --yes deno@2.9.9 check supabase/functions/hazya-property-intelligence/index.ts` | PASA; Deno 2.9.9 ejecutado sin cambiar dependencias del proyecto. |
+| `CHROMIUM_PATH=/tmp/chromium npm run test:ui` | PASA: escritorio 1366×860 y móvil 390×844, Smart Intake, las doce pestañas Club, búsqueda y simulación sin excepciones del navegador. Chromium se obtuvo de `@sparticuz/chromium` en una instalación temporal externa al repo. Se generaron capturas **sin autenticación** en `screenshots/`; no prueban el flujo real. |
 | `npm run test:auth` | BLOQUEADO hasta contar con dos cuentas sintéticas autorizadas y clave pública/URL del proyecto HAZYA, disponibles por canal seguro; no se entregaron aquí. |
-| Staging protegido, CI y signup público deshabilitado | NO VERIFICADOS. Ningún sitio fue publicado o cambiado en este trabajo. |
+| RLS y migraciones remotas | PASA inspección de esquema en el proyecto HAZYA `vkjsvsyuzcxvxuzfvffv`: cinco tablas con RLS, políticas por `auth.uid()` y migraciones hasta `hazya_owner_scoped_followup_tasks`. No sustituye una prueba con sesiones reales. |
+| Staging protegido | CONFIRMADO mediante configuración de Netlify: `hazya-broker-os-staging-2027` exige SSO de equipo. El despliegue publicado no contiene necesariamente este PR. Ningún sitio fue modificado. |
+| CI en PR | Se agregaron disparadores `pull_request` para la rama base Codex; resultado remoto pendiente. |
+| Registro público deshabilitado | NO VERIFICADO en Auth; no hay usuarios existentes en el proyecto. |
 
 ## Repetir QA autenticada
 

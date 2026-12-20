@@ -3,6 +3,9 @@ on:
   push:
     branches:
       - feature/hazya-command-foundation-2026-12-07
+  pull_request:
+    branches:
+      - codex/hazya-engineering-foundation-2026-12-19
   workflow_dispatch:
 permissions:
   contents: read
@@ -15,12 +18,10 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
-      - run: npm install --no-audit --no-fund
+      - run: npm ci --no-audit --no-fund
       - run: npm run build
-      - name: Install pinned Playwright test-only browser
-        run: |
-          npm install --no-save --no-audit --no-fund playwright@1.64.1
-          npx playwright install --with-deps --only-shell chromium
+      - name: Install Chromium for pinned Playwright
+        run: npx playwright install --with-deps --only-shell chromium
       - name: Run browser smoke on local preview, not production
         run: node tests/ui-smoke.mjs
       - name: Save mobile screenshot for QA
