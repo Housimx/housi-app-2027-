@@ -36,13 +36,16 @@ try{
  propertyId=p.id
  const c=await check(await a.from('contacts').insert({owner_id:userA.id,full_name:marker,phone:'0000000000'}).select('id').single(),'create contact A')
  contactId=c.id
- const t=await check(await a.from('followup_tasks').insert({owner_id:userA.id,contact_id:contactId,title:'Revisar '+marker}).select('id').single(),'create task A')
+ const t=await check(await a.from('followup_tasks').insert({owner_id:userA.id,contact_id:contactId,property_id:propertyId,draft_message:'Mensaje sintético sin enviar',title:'Revisar '+marker}).select('id').single(),'create task A')
  taskId=t.id
  const d=await check(await a.from('property_details').upsert({property_id:propertyId,owner_id:userA.id,area_sqm:85,bedrooms:2,bathrooms:2,has_commercial_permission:false,documentation_declared:false},{onConflict:'property_id'}).select('property_id').single(),'save dossier A')
  assert.equal(d.property_id,propertyId)
  await check(await a.from('property_comparables').insert({property_id:propertyId,owner_id:userA.id,label:'Oferta sintética',source_label:'Fuente sintética de usuario',source_kind:'user_provided',price_mxn:3100000,area_sqm:80}),'save comparable A')
  const read=await check(await a.from('property_details').select('area_sqm').eq('property_id',propertyId).single(),'reopen dossier A')
  assert.equal(Number(read.area_sqm),85)
+ const savedTask=await check(await a.from('followup_tasks').select('property_id,draft_message').eq('id',taskId).single(),'reopen follow-up A')
+ assert.equal(savedTask.property_id,propertyId)
+ assert.equal(savedTask.draft_message,'Mensaje sintético sin enviar')
  for(const table of ['properties','contacts','followup_tasks','property_details','property_comparables']){
   const column=table==='property_details'||table==='property_comparables'?'property_id':table==='followup_tasks'?'id':'id'
   const target=table==='contacts'?contactId:table==='followup_tasks'?taskId:propertyId
@@ -52,6 +55,10 @@ try{
  }
  assert.equal((await check(await b.from('properties').update({title:'cross-account modification'}).eq('id',propertyId).select('id'),'B update property')).length,0)
  assert.ok((await b.from('followup_tasks').insert({owner_id:userB.id,contact_id:contactId,title:'cross-account task'})).error,'cross-owner FK must reject insert')
+ const bContact=await check(await b.from('contacts').insert({owner_id:userB.id,full_name:marker+' B',phone:'0000000001'}).select('id').single(),'create contact B')
+ try{
+  assert.ok((await b.from('followup_tasks').insert({owner_id:userB.id,contact_id:bContact.id,property_id:propertyId,title:'cross-account property'})).error,'cross-owner property FK must reject insert')
+ }finally{await b.from('contacts').delete().eq('id',bContact.id)}
  assert.ok((await b.from('property_details').insert({property_id:propertyId,owner_id:userB.id,area_sqm:99})).error,'cross-owner dossier insert must fail')
  assert.ok((await anon.from('properties').insert({owner_id:userA.id,title:'anonymous',city:'Tulum',price_mxn:1})).error,'anonymous write must fail')
 
@@ -77,8 +84,13 @@ try{
   await page.getByText(marker,{exact:true}).first().waitFor()
   await page.getByLabel('Elegir cliente').selectOption(contactId)
   await page.getByLabel('Propiedad de referencia (opcional)').selectOption(propertyId)
-  await page.getByRole('button',{name:'Generar borrador'}).click()
+  await page.getByRole('button',{name:'Preparar borrador'}).click()
   await page.getByLabel('Mensaje editable (no enviado)').fill('Mensaje sintético revisado; no enviar.')
+  await page.getByRole('button',{name:'Abrir tarea'}).first().click()
+  assert.equal(await page.getByLabel('Mensaje editable (no enviado)').inputValue(),'Mensaje sintético sin enviar')
+  await page.getByLabel('Mensaje editable (no enviado)').fill('Mensaje sintético revisado; no enviar.')
+  await page.getByRole('button',{name:'Guardar cambios del borrador'}).click()
+  await page.getByText('Borrador actualizado en tu tarea. No se envió.').waitFor()
   await page.screenshot({path:`screenshots/sprint0-${viewport.name}-followup.png`})
   assert.ok((await page.locator('body').evaluate(e=>e.scrollWidth))<=viewport.width+1,'horizontal overflow '+viewport.name)
   await page.reload()
@@ -86,6 +98,8 @@ try{
   if(viewport.name==='mobile')await page.getByRole('button',{name:'Abrir menú'}).click()
   await nav(page,'Agenda y tareas')
   await page.getByText('Revisar '+marker,{exact:true}).waitFor()
+  await page.getByRole('button',{name:'Abrir tarea'}).first().click()
+  assert.equal(await page.getByLabel('Mensaje editable (no enviado)').inputValue(),'Mensaje sintético revisado; no enviar.')
   await page.getByRole('button',{name:'Salir'}).click()
   await login(page,bEmail,bPassword)
   if(viewport.name==='mobile')await page.getByRole('button',{name:'Abrir menú'}).click()
