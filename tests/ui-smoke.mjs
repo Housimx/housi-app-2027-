@@ -50,7 +50,6 @@ try{
  const marketingWidth=await page.evaluate(()=>({scroll:document.documentElement.scrollWidth,viewport:window.innerWidth}))
  assert.ok(marketingWidth.scroll<=marketingWidth.viewport+1,'Marketing mobile overflow: '+JSON.stringify(marketingWidth))
  await page.setViewportSize({width:1366,height:860})
- await page.locator('.app-sidebar .nav-area').filter({hasText:'Herramientas'}).click()
  await page.locator('.app-sidebar .nav-item.nav-child').filter({hasText:'Reportes'}).click()
  assert.match(await page.locator('.operational-reports').innerText(),/Inicia sesión para consultar tu actividad/)
  // Actual Smart Intake screen and extraction with no Supabase configured
