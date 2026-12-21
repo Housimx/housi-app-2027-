@@ -9,6 +9,7 @@ on:
       - codex/hazya-sprint0-issue-3-2026-12-19
       - codex/hazya-client-match-2026-12-20
       - codex/hazya-opportunities-slice
+      - codex/hazya-marketing-drafts
   workflow_dispatch:
 permissions:
   contents: read

@@ -11,6 +11,7 @@ import FollowUpCenter from './components/FollowUpCenter'
 import ClientSearch from './components/ClientSearch'
 import OpportunityPipeline from './components/OpportunityPipeline'
 import MarketingStudio from './components/MarketingStudio'
+import OperationalReports from './components/OperationalReports'
 import { Client360, Property360 } from './components/Record360'
 import './intelligence.css'
 import ClubHOUSI from './components/ClubHOUSI'
@@ -32,7 +33,7 @@ const modules: Module[] = [
   { id:'ai',name:'HAZYA Intelligence',icon:'✳',group:'Inteligencia artificial',description:'Copiloto inmobiliario para convertir información en acciones.',features:['Asistencia sobre propiedades','Resumen de clientes','Sugerencias de seguimiento','Historial de solicitudes'],phase:'DEMO' },
   { id:'marketing',name:'Marketing Studio',icon:'▤',group:'Inteligencia artificial',description:'Prepara textos comerciales editables basados en propiedades registradas.',features:['Borradores para ficha, redes y WhatsApp (BETA)','Publicación y campañas (PENDIENTE)','Redacción con IA (PENDIENTE)'],phase:'BETA' },
   { id:'documents',name:'Documentos',icon:'▧',group:'Herramientas',description:'Organiza archivos y prepara revisiones asistidas.',features:['Biblioteca documental','Plantillas','Resúmenes asistidos','Control de versiones'],phase:'DEMO' },
-  { id:'reports',name:'Reportes',icon:'▥',group:'Herramientas',description:'Mide tu operación con indicadores verificables.',features:['Actividad comercial','Conversión de prospectos','Inventario por estado','Exportación de resultados'],phase:'DEMO' },
+  { id:'reports',name:'Reportes',icon:'▥',group:'Herramientas',description:'Consulta conteos de tus registros y seguimientos.',features:['Actividad operativa (BETA)','Conversión y valor de operación (PENDIENTE)','Exportación (PENDIENTE)'],phase:'BETA' },
   { id:'academy',name:'HOUSI Academy',icon:'◈',group:'Ecosistema HOUSI',description:'Acceso futuro a capacitación, recursos y procesos.',features:['Cursos','Biblioteca de recursos','Rutas de aprendizaje','Certificaciones'],phase:'DEMO' },
   { id:'community',name:'Club HOUSI',icon:'◎',group:'Ecosistema HOUSI',description:'Red profesional y herramientas de colaboración.',features:['Directorio profesional','Alianzas','Beneficios','Oportunidades compartidas'],phase:'DEMO' },
   { id:'settings',name:'Configuración',icon:'⚙',group:'Cuenta',description:'Gestiona preferencias y seguridad de tu espacio.',features:['Perfil profesional','Preferencias','Plan y consumo IA','Seguridad y privacidad'],phase:'DEMO' }
@@ -210,8 +211,9 @@ export default function App() {
         }}/>:
         section==='tasks'?<FollowUpCenter key={session?.user.id||'visitante'} contacts={contacts} properties={properties} userId={session?.user.id||null} refreshKey={refreshKey} focusSelection={followUpFocus}/>:
         section==='marketing'?<MarketingStudio key={session?.user.id||'visitante'} userId={operational?session!.user.id:null} properties={properties} refreshKey={refreshKey}/>:
+        section==='reports'?<OperationalReports key={session?.user.id||'visitante'} userId={operational?session!.user.id:null} propertyCount={properties.length} contactCount={contacts.length} refreshKey={refreshKey} onNavigate={navigate}/>:
         (section==='community'||section==='academy')?<ClubHOUSI key={section} initialTab={section==='academy'?'academy':'resumen'}/>:
-        (['matching','ai','documents','reports','settings'] as ModuleId[]).includes(section)?<WorkspaceExplorer key={section} section={section as WorkspaceId} onNavigate={navigate}/>:
+        (['matching','ai','documents','settings'] as ModuleId[]).includes(section)?<WorkspaceExplorer key={section} section={section as WorkspaceId} onNavigate={navigate}/>:
         <div className="placeholder-layout"><section className="feature-panel"><div className="feature-icon">{active.icon}</div><h2>{active.name}</h2><p>{active.description}</p><div className="planned-label">FUNCIONALIDADES CONTEMPLADAS</div><div className="feature-list">{active.features.map(f=><div key={f}><span>○</span>{f}</div>)}</div><div className="module-footnote">Esta sección es parte del esqueleto navegable. Sus funciones aún no están implementadas.</div></section><aside className="roadmap-card"><h3>Estado del módulo</h3><div className="timeline-step done"><b>1</b><span>Definición del módulo</span></div><div className="timeline-step"><b>2</b><span>Diseño de datos y flujos</span></div><div className="timeline-step"><b>3</b><span>Implementación funcional</span></div><div className="timeline-step"><b>4</b><span>Pruebas y validación</span></div><p>Sin datos ficticios presentados como reales.</p></aside></div>}
       </div>
     </div>
