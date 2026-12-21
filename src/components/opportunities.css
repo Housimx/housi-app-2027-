@@ -1,0 +1,14 @@
+.opportunities{min-width:0}
+.opportunities .opportunity-counts{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:10px;margin:18px 0}
+.opportunity-counts div{display:grid;gap:4px;padding:14px;border:1px solid #d7e4e3;border-radius:12px;background:#fff}
+.opportunity-counts strong{font-size:22px;color:#145c4c}
+.opportunity-counts span{font-size:12px}
+.opportunities label{display:grid;gap:7px;margin:14px 0;font-size:13px;font-weight:700}
+.opportunities select,.opportunities input,.opportunities textarea{width:100%;min-width:0;border:1px solid #ccd7db;border-radius:9px;background:#fff;padding:12px;font:inherit;color:#172a35}
+.opportunities textarea{resize:vertical}
+.opportunities button:not(.primary){max-width:100%;padding:10px 12px;border:1px solid #a9c5ba;border-radius:9px;background:#fff;color:#145c4c;font-weight:700}
+.opportunities button:disabled{opacity:.55;cursor:wait}
+.opportunity-row{overflow-wrap:anywhere}
+.opportunity-row p{margin:5px 0}
+@media(max-width:800px){.opportunities .opportunity-counts{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media(max-width:420px){.opportunities .opportunity-counts{grid-template-columns:repeat(2,minmax(0,1fr))}}

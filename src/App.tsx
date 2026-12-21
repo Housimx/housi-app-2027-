@@ -9,6 +9,7 @@ import type { SmartPropertyDraft } from './lib/smartIntake'
 import DailyFocus from './components/DailyFocus'
 import FollowUpCenter from './components/FollowUpCenter'
 import ClientSearch from './components/ClientSearch'
+import OpportunityPipeline from './components/OpportunityPipeline'
 import { Client360, Property360 } from './components/Record360'
 import './intelligence.css'
 import ClubHOUSI from './components/ClubHOUSI'
@@ -24,7 +25,7 @@ const modules: Module[] = [
   { id:'home',name:'HAZYA Command',icon:'⌂',group:'Operación',description:'El centro de operaciones inmobiliario: una solicitud, un plan y el siguiente paso.',features:['Indicadores de actividad','Seguimientos prioritarios','Acciones rápidas','Resumen de oportunidades'],phase:'BETA' },
   { id:'properties',name:'Propiedades',icon:'▦',group:'Operación',description:'Inventario centralizado de propiedades.',features:['Alta y consulta (BETA)','Smart Intake por texto (BETA)','Property 360 con datos básicos (BETA)','Galería e importación (COMING SOON)'],phase:'BETA' },
   { id:'contacts',name:'Clientes',icon:'♙',group:'Operación',description:'Organiza compradores, propietarios, arrendatarios y prospectos.',features:['Alta y consulta (BETA)','Client 360 básico (BETA)','Perfil de búsqueda y coincidencias por reglas (BETA)','Historial de conversación (COMING SOON)'],phase:'BETA' },
-  { id:'pipeline',name:'Oportunidades',icon:'◫',group:'Operación',description:'Visualiza cada negociación desde el primer contacto hasta el cierre.',features:['Embudo comercial','Etapas personalizadas','Valor de operación','Motivos de pérdida'],phase:'DEMO' },
+  { id:'pipeline',name:'Oportunidades',icon:'◫',group:'Operación',description:'Registra negociaciones con cliente, propiedad, etapa y siguiente paso.',features:['Etapas guardadas (BETA)','Seguimiento vinculado (BETA)','Valor de operación (PENDIENTE)','Motivos de pérdida (PENDIENTE)'],phase:'BETA' },
   { id:'tasks',name:'Agenda y tareas',icon:'◷',group:'Operación',description:'Seguimientos reales con tareas guardadas y borradores revisables.',features:['Tareas por fecha (BETA)','Crear y completar seguimiento (BETA)','Agenda de visitas (COMING SOON)'],phase:'BETA' },
   { id:'matching',name:'Matching IA',icon:'◇',group:'Inteligencia artificial',description:'Cruza necesidades de clientes con propiedades disponibles.',features:['Coincidencias explicadas','Filtros de búsqueda','Recomendaciones revisables','Alertas de nuevas coincidencias'],phase:'DEMO' },
   { id:'ai',name:'HAZYA Intelligence',icon:'✳',group:'Inteligencia artificial',description:'Copiloto inmobiliario para convertir información en acciones.',features:['Asistencia sobre propiedades','Resumen de clientes','Sugerencias de seguimiento','Historial de solicitudes'],phase:'DEMO' },
@@ -202,9 +203,13 @@ export default function App() {
           }}/>
           <FollowUpCenter key={session!.user.id} contacts={contacts} properties={properties} userId={session!.user.id} refreshKey={refreshKey} focusSelection={followUpFocus}/>
         </div>:<div className="notice">Inicia sesión en un entorno autorizado para consultar y administrar los contactos. Client 360 utilizará únicamente los datos registrados.</div>:
-        section==='tasks'?<FollowUpCenter key={session?.user.id||'visitante'} contacts={contacts} properties={properties} userId={session?.user.id||null} refreshKey={refreshKey}/>:
+        section==='pipeline'?<OpportunityPipeline key={session?.user.id||'visitante'} userId={operational?session!.user.id:null} contacts={contacts} properties={properties} onFollowUp={(contactId,propertyId)=>{
+          setFollowUpFocus(previous=>({contactId,propertyId,seq:(previous?.seq||0)+1}))
+          navigate('tasks')
+        }}/>:
+        section==='tasks'?<FollowUpCenter key={session?.user.id||'visitante'} contacts={contacts} properties={properties} userId={session?.user.id||null} refreshKey={refreshKey} focusSelection={followUpFocus}/>:
         (section==='community'||section==='academy')?<ClubHOUSI key={section} initialTab={section==='academy'?'academy':'resumen'}/>:
-        (['pipeline','tasks','matching','ai','marketing','documents','reports','settings'] as ModuleId[]).includes(section)?<WorkspaceExplorer key={section} section={section as WorkspaceId} onNavigate={navigate}/>:
+        (['matching','ai','marketing','documents','reports','settings'] as ModuleId[]).includes(section)?<WorkspaceExplorer key={section} section={section as WorkspaceId} onNavigate={navigate}/>:
         <div className="placeholder-layout"><section className="feature-panel"><div className="feature-icon">{active.icon}</div><h2>{active.name}</h2><p>{active.description}</p><div className="planned-label">FUNCIONALIDADES CONTEMPLADAS</div><div className="feature-list">{active.features.map(f=><div key={f}><span>○</span>{f}</div>)}</div><div className="module-footnote">Esta sección es parte del esqueleto navegable. Sus funciones aún no están implementadas.</div></section><aside className="roadmap-card"><h3>Estado del módulo</h3><div className="timeline-step done"><b>1</b><span>Definición del módulo</span></div><div className="timeline-step"><b>2</b><span>Diseño de datos y flujos</span></div><div className="timeline-step"><b>3</b><span>Implementación funcional</span></div><div className="timeline-step"><b>4</b><span>Pruebas y validación</span></div><p>Sin datos ficticios presentados como reales.</p></aside></div>}
       </div>
     </div>
