@@ -1,0 +1,10 @@
+.marketing-studio{min-width:0}
+.marketing-studio label{display:grid;gap:7px;margin:14px 0;font-size:13px;font-weight:700}
+.marketing-studio select,.marketing-studio textarea{width:100%;min-width:0;border:1px solid #ccd7db;border-radius:9px;background:#fff;padding:12px;font:inherit;color:#172a35}
+.marketing-studio textarea{resize:vertical}
+.marketing-studio button:not(.primary){max-width:100%;padding:10px 12px;border:1px solid #a9c5ba;border-radius:9px;background:#fff;color:#145c4c;font-weight:700;margin:5px 0}
+.marketing-studio button:disabled{opacity:.55;cursor:wait}
+.marketing-studio .data-row{overflow-wrap:anywhere}
+.marketing-studio .data-row p{white-space:pre-wrap;line-height:1.5}
+.marketing-studio .marketing-review{display:flex;align-items:flex-start;gap:9px;font-weight:500}
+.marketing-studio .marketing-review input{width:auto;margin-top:3px}
