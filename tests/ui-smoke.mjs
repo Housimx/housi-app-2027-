@@ -50,6 +50,9 @@ try{
  const marketingWidth=await page.evaluate(()=>({scroll:document.documentElement.scrollWidth,viewport:window.innerWidth}))
  assert.ok(marketingWidth.scroll<=marketingWidth.viewport+1,'Marketing mobile overflow: '+JSON.stringify(marketingWidth))
  await page.setViewportSize({width:1366,height:860})
+ await page.locator('.app-sidebar .nav-area').filter({hasText:'Herramientas'}).click()
+ await page.locator('.app-sidebar .nav-item.nav-child').filter({hasText:'Reportes'}).click()
+ assert.match(await page.locator('.operational-reports').innerText(),/Inicia sesión para consultar tu actividad/)
  // Actual Smart Intake screen and extraction with no Supabase configured
  await page.locator('.global-add-button').click()
  await page.locator('.global-results>button').filter({hasText:'Nueva propiedad'}).click()
@@ -115,9 +118,9 @@ try{
  assert.match(await page.locator('.club-stage').innerText(),/Registro demo confirmado/)
  // Search catalog and ensure remaining demo exploration still works.
  await page.locator('.global-search-button').click()
- await page.locator('.global-search-input input').fill('Broker Health')
- await page.locator('.global-results>button').filter({hasText:'Broker Health'}).click()
- await page.locator('.workspace-feature-card').filter({hasText:'Broker Health'}).click()
+ await page.locator('.global-search-input input').fill('Contract Summary')
+ await page.locator('.global-results>button').filter({hasText:'Contract Summary'}).click()
+ await page.locator('.workspace-feature-card').filter({hasText:'Contract Summary'}).click()
  await page.getByRole('button',{name:'Simular siguiente etapa'}).click()
  assert.match(await page.locator('.workspace-feature-detail').innerText(),/Etapa recorrida en simulación/)
  await page.getByRole('button',{name:'Reiniciar simulación'}).click()
