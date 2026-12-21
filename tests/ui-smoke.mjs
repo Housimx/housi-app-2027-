@@ -113,11 +113,11 @@ try{
  await page.locator('.club-tabs button').filter({hasText:'Eventos'}).click()
  await page.getByRole('button',{name:'Confirmar asistencia (demo)'}).first().click()
  assert.match(await page.locator('.club-stage').innerText(),/Registro demo confirmado/)
- // Search catalog and run a simulation
+ // Search catalog and ensure remaining demo exploration still works.
  await page.locator('.global-search-button').click()
- await page.locator('.global-search-input input').fill('Campaign Lab')
- await page.locator('.global-results>button').filter({hasText:'Campaign Lab'}).click()
- await page.locator('.workspace-feature-card').filter({hasText:'Campaign Lab'}).click()
+ await page.locator('.global-search-input input').fill('Broker Health')
+ await page.locator('.global-results>button').filter({hasText:'Broker Health'}).click()
+ await page.locator('.workspace-feature-card').filter({hasText:'Broker Health'}).click()
  await page.getByRole('button',{name:'Simular siguiente etapa'}).click()
  assert.match(await page.locator('.workspace-feature-detail').innerText(),/Etapa recorrida en simulación/)
  await page.getByRole('button',{name:'Reiniciar simulación'}).click()
