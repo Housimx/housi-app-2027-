@@ -203,7 +203,7 @@ export default function App() {
           }}/>
           <FollowUpCenter key={session!.user.id} contacts={contacts} properties={properties} userId={session!.user.id} refreshKey={refreshKey} focusSelection={followUpFocus}/>
         </div>:<div className="notice">Inicia sesión en un entorno autorizado para consultar y administrar los contactos. Client 360 utilizará únicamente los datos registrados.</div>:
-        section==='pipeline'?<OpportunityPipeline key={session?.user.id||'visitante'} userId={operational?session!.user.id:null} contacts={contacts} properties={properties} onFollowUp={(contactId,propertyId)=>{
+        section==='pipeline'?<OpportunityPipeline key={session?.user.id||'visitante'} userId={operational?session!.user.id:null} contacts={contacts} properties={properties} refreshKey={refreshKey} onFollowUp={(contactId,propertyId)=>{
           setFollowUpFocus(previous=>({contactId,propertyId,seq:(previous?.seq||0)+1}))
           navigate('tasks')
         }}/>:
