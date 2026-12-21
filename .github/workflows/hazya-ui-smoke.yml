@@ -10,6 +10,7 @@ on:
       - codex/hazya-client-match-2026-12-20
       - codex/hazya-opportunities-slice
       - codex/hazya-marketing-drafts
+      - codex/hazya-operational-reports
   workflow_dispatch:
 permissions:
   contents: read

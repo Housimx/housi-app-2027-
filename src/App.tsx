@@ -12,6 +12,8 @@ import ClientSearch from './components/ClientSearch'
 import OpportunityPipeline from './components/OpportunityPipeline'
 import MarketingStudio from './components/MarketingStudio'
 import OperationalReports from './components/OperationalReports'
+import PropertyDocumentChecklist from './components/PropertyDocumentChecklist'
+import './components/document-checklist.css'
 import { Client360, Property360 } from './components/Record360'
 import './intelligence.css'
 import ClubHOUSI from './components/ClubHOUSI'
@@ -32,7 +34,7 @@ const modules: Module[] = [
   { id:'matching',name:'Matching IA',icon:'◇',group:'Inteligencia artificial',description:'Cruza necesidades de clientes con propiedades disponibles.',features:['Coincidencias explicadas','Filtros de búsqueda','Recomendaciones revisables','Alertas de nuevas coincidencias'],phase:'DEMO' },
   { id:'ai',name:'HAZYA Intelligence',icon:'✳',group:'Inteligencia artificial',description:'Copiloto inmobiliario para convertir información en acciones.',features:['Asistencia sobre propiedades','Resumen de clientes','Sugerencias de seguimiento','Historial de solicitudes'],phase:'DEMO' },
   { id:'marketing',name:'Marketing Studio',icon:'▤',group:'Inteligencia artificial',description:'Prepara textos comerciales editables basados en propiedades registradas.',features:['Borradores para ficha, redes y WhatsApp (BETA)','Publicación y campañas (PENDIENTE)','Redacción con IA (PENDIENTE)'],phase:'BETA' },
-  { id:'documents',name:'Documentos',icon:'▧',group:'Herramientas',description:'Organiza archivos y prepara revisiones asistidas.',features:['Biblioteca documental','Plantillas','Resúmenes asistidos','Control de versiones'],phase:'DEMO' },
+  { id:'documents',name:'Documentos',icon:'▧',group:'Herramientas',description:'Organiza los pendientes documentales por propiedad.',features:['Lista y estados documentales (BETA)','Biblioteca de archivos y revisión asistida (PENDIENTE)'],phase:'BETA' },
   { id:'reports',name:'Reportes',icon:'▥',group:'Herramientas',description:'Consulta conteos de tus registros y seguimientos.',features:['Actividad operativa (BETA)','Conversión y valor de operación (PENDIENTE)','Exportación (PENDIENTE)'],phase:'BETA' },
   { id:'academy',name:'HOUSI Academy',icon:'◈',group:'Ecosistema HOUSI',description:'Acceso futuro a capacitación, recursos y procesos.',features:['Cursos','Biblioteca de recursos','Rutas de aprendizaje','Certificaciones'],phase:'DEMO' },
   { id:'community',name:'Club HOUSI',icon:'◎',group:'Ecosistema HOUSI',description:'Red profesional y herramientas de colaboración.',features:['Directorio profesional','Alianzas','Beneficios','Oportunidades compartidas'],phase:'DEMO' },
@@ -46,6 +48,7 @@ const areas: { label: string; icon: string; ids: ModuleId[] }[] = [
   {label:'Más',icon:'⚙',ids:['settings']}
 ]
 export default function App() {
+  const [documentPropertyId,setDocumentPropertyId] = useState('')
   const [section,setSection] = useState<ModuleId>('home')
   const [sidebar,setSidebar] = useState(false)
   const [expanded,setExpanded] = useState('Operaciones')
@@ -82,7 +85,7 @@ export default function App() {
       const changed=accountRef.current!==(s?.user.id||null)
       accountRef.current=s?.user.id||null
       setSession(s);setLoading(false)
-      if(changed){setProperties([]);setContacts([]);setFollowUpFocus(null);setAnalysisDraft(null);setAnalysisPropertyId(null);setTitle('');setCity('');setPrice('');setFullName('');setPhone('');setContactEmail('');setMessage('')}
+      if(changed){setDocumentPropertyId('');setProperties([]);setContacts([]);setFollowUpFocus(null);setAnalysisDraft(null);setAnalysisPropertyId(null);setTitle('');setCity('');setPrice('');setFullName('');setPhone('');setContactEmail('');setMessage('')}
     })
     return ()=>{live=false;subscription.unsubscribe()}
   },[])
@@ -192,6 +195,7 @@ export default function App() {
               {properties.length?properties.map(p=><div className="data-row" key={p.id}>
                 <strong>{p.title}</strong><span>{p.city} · {p.price_mxn.toLocaleString('es-MX',{style:'currency',currency:'MXN'})}</span>
                 <Property360 property={p} onAnalyze={analyzeSaved}/>
+                <button type="button" className="pi-mini-action" onClick={()=>{setDocumentPropertyId(p.id);navigate('documents')}}>Abrir lista de documentos</button>
               </div>):<p>No hay propiedades registradas.</p>}
             </div>
           </div>:<div className="notice">Smart Intake funciona en modo demostrativo. Para guardar una propiedad, inicia sesión en un entorno con base de datos autorizada.</div>}
@@ -213,7 +217,11 @@ export default function App() {
         section==='marketing'?<MarketingStudio key={session?.user.id||'visitante'} userId={operational?session!.user.id:null} properties={properties} refreshKey={refreshKey}/>:
         section==='reports'?<OperationalReports key={session?.user.id||'visitante'} userId={operational?session!.user.id:null} propertyCount={properties.length} contactCount={contacts.length} refreshKey={refreshKey} onNavigate={navigate}/>:
         (section==='community'||section==='academy')?<ClubHOUSI key={section} initialTab={section==='academy'?'academy':'resumen'}/>:
-        (['matching','ai','documents','settings'] as ModuleId[]).includes(section)?<WorkspaceExplorer key={section} section={section as WorkspaceId} onNavigate={navigate}/>:
+        section==='documents'?<>
+          <PropertyDocumentChecklist key={session?.user.id||'visitante'} userId={operational?session!.user.id:null} properties={properties} initialPropertyId={documentPropertyId} onProperties={()=>navigate('properties')}/>
+          <WorkspaceExplorer key="documents" section="documents" onNavigate={navigate}/>
+        </>:
+        (['matching','ai','settings'] as ModuleId[]).includes(section)?<WorkspaceExplorer key={section} section={section as WorkspaceId} onNavigate={navigate}/>:
         <div className="placeholder-layout"><section className="feature-panel"><div className="feature-icon">{active.icon}</div><h2>{active.name}</h2><p>{active.description}</p><div className="planned-label">FUNCIONALIDADES CONTEMPLADAS</div><div className="feature-list">{active.features.map(f=><div key={f}><span>○</span>{f}</div>)}</div><div className="module-footnote">Esta sección es parte del esqueleto navegable. Sus funciones aún no están implementadas.</div></section><aside className="roadmap-card"><h3>Estado del módulo</h3><div className="timeline-step done"><b>1</b><span>Definición del módulo</span></div><div className="timeline-step"><b>2</b><span>Diseño de datos y flujos</span></div><div className="timeline-step"><b>3</b><span>Implementación funcional</span></div><div className="timeline-step"><b>4</b><span>Pruebas y validación</span></div><p>Sin datos ficticios presentados como reales.</p></aside></div>}
       </div>
     </div>
