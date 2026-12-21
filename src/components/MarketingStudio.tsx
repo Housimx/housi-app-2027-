@@ -20,6 +20,7 @@ export default function MarketingStudio({userId,properties,refreshKey}:Props){
  const [error,setError]=useState('')
  const [notice,setNotice]=useState('')
  const [retry,setRetry]=useState(0)
+ const [reviewedId,setReviewedId]=useState<string|null>(null)
  useEffect(()=>{
   if(!supabase||!userId){setItems([]);return}
   let live=true
@@ -39,7 +40,7 @@ export default function MarketingStudio({userId,properties,refreshKey}:Props){
   setEditing(null);setBody(draftFromProperty(property,channel));setError('');setNotice('')
  }
  function open(item:Draft){
-  setPropertyId(item.property_id);setChannel(item.channel);setBody(item.body);setEditing(item.id);setError('');setNotice('')
+  setPropertyId(item.property_id);setChannel(item.channel);setBody(item.body);setEditing(item.id);setReviewedId(null);setError('');setNotice('')
  }
  async function save(event:FormEvent<HTMLFormElement>){
   event.preventDefault()
@@ -55,6 +56,7 @@ export default function MarketingStudio({userId,properties,refreshKey}:Props){
      .eq('id',editing).eq('owner_id',userId).select(fields).single()
     if(error||!data)throw error||new Error('Sin registro')
     setItems(current=>current.map(i=>i.id===editing?data as Draft:i))
+    setReviewedId(null)
     setNotice('Borrador actualizado. No se publicó ni se envió.')
    }else{
     const {data,error}=await supabase.from('marketing_drafts').insert({
@@ -62,11 +64,18 @@ export default function MarketingStudio({userId,properties,refreshKey}:Props){
      source_title:property.title,source_city:property.city,source_price_mxn:property.price_mxn
     }).select(fields).single()
     if(error||!data)throw error||new Error('Sin registro')
-    setItems(current=>[data as Draft,...current]);setEditing(data.id)
+    setItems(current=>[data as Draft,...current]);setEditing(data.id);setReviewedId(null)
     setNotice('Borrador guardado para revisión. No se publicó ni se envió.')
    }
   }catch{setError('No se pudo guardar el borrador. Revisa la conexión y reintenta.')}
   finally{setBusy(false)}
+ }
+ async function copy(item:Draft){
+  if(reviewedId!==item.id)return
+  try{
+   await navigator.clipboard.writeText(item.body)
+   setNotice('Texto copiado. HAZYA no lo envió ni publicó.');setError('')
+  }catch{setError('El navegador no permitió copiar. Selecciona el texto para copiarlo manualmente.')}
  }
  return <section className="marketing-studio" aria-label="Borradores comerciales">
   <div className="notice">Textos iniciales creados con reglas a partir de tu inventario, sin IA externa. Verifica características, precio y disponibilidad antes de compartir. HAZYA no publica ni envía mensajes aquí.</div>
@@ -88,6 +97,8 @@ export default function MarketingStudio({userId,properties,refreshKey}:Props){
      <small>Datos capturados: {new Date(item.source_captured_at).toLocaleDateString('es-MX')}. Confirma si el precio cambió.</small>
      <p>{item.body}</p>
      {properties.some(p=>p.id===item.property_id)?<button type="button" onClick={()=>open(item)}>Reabrir y editar</button>:<small>La propiedad ya no está en tu inventario.</small>}
+     <label className="marketing-review"><input type="checkbox" checked={reviewedId===item.id} onChange={e=>setReviewedId(e.target.checked?item.id:null)}/>Revisé precio, características y disponibilidad para este texto</label>
+     <button type="button" disabled={reviewedId!==item.id} onClick={()=>void copy(item)}>Copiar texto revisado</button>
     </article>):<p>Aún no hay borradores guardados.</p>}
    </div>
   </div>}

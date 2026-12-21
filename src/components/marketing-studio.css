@@ -6,3 +6,5 @@
 .marketing-studio button:disabled{opacity:.55;cursor:wait}
 .marketing-studio .data-row{overflow-wrap:anywhere}
 .marketing-studio .data-row p{white-space:pre-wrap;line-height:1.5}
+.marketing-studio .marketing-review{display:flex;align-items:flex-start;gap:9px;font-weight:500}
+.marketing-studio .marketing-review input{width:auto;margin-top:3px}
