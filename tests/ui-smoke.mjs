@@ -34,6 +34,14 @@ try{
  assert.match(await page.title(),/HOUSI|HAZYA/i)
  assert.equal(await page.locator('.global-search-button').count(),1)
  assert.equal(await page.locator('.global-add-button').count(),1)
+ // Pipeline is visible without an account but must not reveal or create private records.
+ await page.locator('.app-sidebar .nav-item.nav-child').filter({hasText:'Oportunidades'}).click()
+ assert.match(await page.locator('.opportunities').innerText(),/Inicia sesión para administrar oportunidades/)
+ await page.setViewportSize({width:390,height:844})
+ await page.waitForTimeout(350)
+ const opportunityWidth=await page.evaluate(()=>({scroll:document.documentElement.scrollWidth,viewport:window.innerWidth}))
+ assert.ok(opportunityWidth.scroll<=opportunityWidth.viewport+1,'Opportunities mobile overflow: '+JSON.stringify(opportunityWidth))
+ await page.setViewportSize({width:1366,height:860})
  // Actual Smart Intake screen and extraction with no Supabase configured
  await page.locator('.global-add-button').click()
  await page.locator('.global-results>button').filter({hasText:'Nueva propiedad'}).click()
