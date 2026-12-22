@@ -122,6 +122,7 @@ try{
  const documents=page.getByRole('region',{name:'Lista de documentos',exact:true})
  assert.match(await documents.innerText(),/Inicia sesión para consultar tu lista/)
  assert.equal(await documents.getByRole('textbox').count(),0)
+ assert.equal(await documents.locator('input[type=file]').count(),0)
  await documents.screenshot({path:'screenshots/hazya-desktop-documents.png'})
  await page.setViewportSize({width:390,height:844})
  await page.waitForTimeout(350)
