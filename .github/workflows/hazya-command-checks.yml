@@ -11,6 +11,7 @@ on:
       - codex/hazya-opportunities-slice
       - codex/hazya-marketing-drafts
       - codex/hazya-operational-reports
+      - codex/hazya-document-checklist
   workflow_dispatch:
 permissions:
   contents: read

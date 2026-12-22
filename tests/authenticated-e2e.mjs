@@ -17,6 +17,9 @@ if(aEmail===bEmail)throw new Error('Two different synthetic accounts are require
 const origin='http://127.0.0.1:4174'
 const sb=()=>createClient(url,key,{auth:{persistSession:false,autoRefreshToken:false}})
 const a=sb(),b=sb(),anon=sb()
+const attachmentBucket='hazya-document-attachments'
+const attachmentPaths=[]
+const pdf=Buffer.from('%PDF-1.4\n%%EOF\n') // Synthetic bytes for transport and access tests.
 let server,browser,propertyId,contactId,taskId
 const marker='Sprint 0 synthetic '+Date.now()
 async function check(result,description){assert.equal(result.error,null,description);return result.data}
@@ -92,7 +95,7 @@ try{
   await page.getByText('Expediente recuperado de tu base HAZYA.').waitFor()
   assert.equal(await page.getByLabel('Superficie (m²)',{exact:true}).inputValue(),'85')
   await page.screenshot({path:`screenshots/sprint0-${viewport.name}-property.png`})
-  const propertyCard=page.getByText(marker,{exact:true}).first().locator('..')
+  const propertyCard=page.locator('.data-row').filter({has:page.getByText(marker,{exact:true})})
   const documentLabel='Documento QA '+viewport.name
   await propertyCard.getByRole('button',{name:'Abrir lista de documentos'}).click()
   assert.equal(await page.getByLabel('Propiedad del expediente').inputValue(),propertyId)
@@ -103,6 +106,22 @@ try{
   await page.getByLabel('Estado documental').selectOption('received')
   await page.getByRole('button',{name:'Guardar cambios'}).click()
   await row.getByText('Recibido',{exact:true}).waitFor()
+  const attachmentRow=await check(await a.from(checklist).select('id')
+    .eq('property_id',propertyId).eq('label',documentLabel).single(),'find attachment entry')
+  const path=userA.id+'/'+attachmentRow.id+'/documento.pdf'
+  attachmentPaths.push(path)
+  await row.getByRole('button',{name:'Archivo adjunto de '+documentLabel}).click()
+  await row.getByLabel('Adjuntar PDF').setInputFiles({name:'documento.pdf',mimeType:'application/pdf',buffer:pdf})
+  await row.getByRole('button',{name:'Guardar PDF'}).click()
+  await row.getByText('PDF guardado en el expediente.').waitFor()
+  const ownDownload=await check(await a.storage.from(attachmentBucket).download(path),'A downloads own attachment')
+  assert.deepEqual(Buffer.from(await ownDownload.arrayBuffer()),pdf)
+  assert.ok((await b.storage.from(attachmentBucket).download(path)).error,'B cannot download A attachment')
+  assert.ok((await anon.storage.from(attachmentBucket).download(path)).error,'anonymous cannot download A attachment')
+  assert.ok((await b.storage.from(attachmentBucket).upload(path,pdf,{contentType:'application/pdf',upsert:true})).error,'B cannot overwrite A attachment')
+  const foreignFolder=userB.id+'/'+attachmentRow.id+'/documento.pdf'
+  assert.ok((await b.storage.from(attachmentBucket).upload(foreignFolder,pdf,{contentType:'application/pdf'})).error,'B cannot attach to A entry')
+  assert.equal((await a.from(checklist).delete().eq('id',attachmentRow.id)).error?.code,'23503')
   await page.screenshot({path:`screenshots/sprint0-${viewport.name}-documents.png`})
   await page.reload()
   await page.getByRole('button',{name:'Salir'}).waitFor()
@@ -110,6 +129,13 @@ try{
   await nav(page,'Documentos')
   await page.getByLabel('Propiedad del expediente').selectOption(propertyId)
   await row.getByText('Recibido',{exact:true}).waitFor()
+  await row.getByRole('button',{name:'Archivo adjunto de '+documentLabel}).click()
+  const download=page.waitForEvent('download')
+  await row.getByRole('button',{name:'Descargar PDF'}).click()
+  assert.equal((await download).suggestedFilename(),'documento.pdf')
+  page.once('dialog',dialog=>void dialog.accept())
+  await row.getByRole('button',{name:'Eliminar PDF'}).click()
+  await row.getByLabel('Adjuntar PDF').waitFor()
   page.once('dialog',dialog=>void dialog.accept())
   await row.getByRole('button',{name:'Quitar '+documentLabel}).click()
   await row.waitFor({state:'detached'})
@@ -165,6 +191,7 @@ try{
  await browser?.close();server?.kill('SIGTERM')
  if(taskId)await a.from('followup_tasks').delete().eq('id',taskId)
  if(contactId)await a.from('contacts').delete().eq('id',contactId)
+ if(attachmentPaths.length)await a.storage.from(attachmentBucket).remove(attachmentPaths)
  if(propertyId)await a.from('properties').delete().eq('id',propertyId)
  await a.auth.signOut();await b.auth.signOut()
 }

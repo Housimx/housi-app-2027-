@@ -1,5 +1,6 @@
 import { useEffect, useState, type FormEvent } from 'react'
 import { supabase } from '../lib/supabase'
+import DocumentAttachment from './DocumentAttachment'
 
 type Status = 'pending' | 'received' | 'reviewed'
 type Entry = { id: string; label: string; status: Status }
@@ -21,7 +22,7 @@ export default function PropertyDocumentChecklist({ userId, properties, initialP
   const propertyId = properties.find(property => property.id === selected)?.id ?? ''
   return <section className="data-card document-checklist" aria-label="Lista de documentos">
     <h2>Lista de documentos por propiedad</h2>
-    <p>Registra el nombre y el estado de cada documento. La revisión la declara el asesor. La lista no almacena archivos ni certifica documentos.</p>
+    <p>Registra el estado de cada documento y guarda un PDF privado por pendiente, de hasta 10 MB. La revisión la declara el asesor.</p>
     {!userId ? <p>Inicia sesión para consultar tu lista de documentos.</p> : <>
       {!properties.length ? <button type="button" onClick={onProperties}>Ir a Propiedades</button> :
         <label>Propiedad del expediente
@@ -43,6 +44,7 @@ function Checklist({ userId, propertyId }: { userId: string; propertyId: string 
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
   const [label, setLabel] = useState('')
+  const [expandedAttachment, setExpandedAttachment] = useState<string | null>(null)
   const [editing, setEditing] = useState<Entry | null>(null)
 
   useEffect(() => {
@@ -103,6 +105,10 @@ function Checklist({ userId, propertyId }: { userId: string; propertyId: string 
     try {
       const { error } = await supabase.from(table).delete()
         .eq('id', entry.id).eq('owner_id', userId).eq('property_id', propertyId).select('id').single()
+      if (error?.code === '23503') {
+        setError('Elimina primero el PDF adjunto a este pendiente.')
+        return
+      }
       if (error) throw error
       setEntries(current => (current ?? []).filter(row => row.id !== entry.id))
       setMessage('Pendiente eliminado.')
@@ -142,6 +148,11 @@ function Checklist({ userId, propertyId }: { userId: string; propertyId: string 
         <button type="button" disabled={busy} onClick={() => { setEditing(entry); setError(''); setMessage('') }}>Editar {entry.label}</button>
         <button type="button" disabled={busy || editing?.id === entry.id} onClick={() => void remove(entry)}>Quitar {entry.label}</button>
       </div>
+      <button type="button" aria-expanded={expandedAttachment === entry.id}
+        onClick={() => setExpandedAttachment(current => current === entry.id ? null : entry.id)}>
+        Archivo adjunto de {entry.label}
+      </button>
+      {expandedAttachment === entry.id && <DocumentAttachment entryId={entry.id} userId={userId}/>}
     </article>)}
   </>
 }
